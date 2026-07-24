@@ -545,6 +545,47 @@
   .nivel-badge.consulta{background:var(--surface-2); color:var(--ink-soft); border:1px solid var(--line);}
   #user-badge{align-self:center; margin-right:2px;}
 
+  /* ------------------------------------------------------------------
+     Adaptação para telas maiores (tablet e desktop). O celular continua
+     sendo a base do layout; aqui só aproveitamos melhor o espaço extra
+     quando ele existe, sem mudar nada na estrutura ou no JS. */
+  @media (min-width:700px){
+    main{max-width:920px; padding:24px;}
+    header.top{padding:22px 28px 44px;}
+    .top-title{font-size:22px;}
+    .top-sub{font-size:12.5px;}
+    nav.tabs{padding:0 18px;}
+    nav.tabs button{min-width:96px; padding:14px 12px 12px; font-size:12.5px; cursor:pointer;}
+    .card{padding:20px;}
+    .stat-grid{grid-template-columns:repeat(4,1fr);}
+    .row{gap:14px;}
+    .toolbar{gap:10px;}
+    .modal{max-width:560px;}
+    .btn{cursor:pointer;}
+    .btn:not(.small):not(.danger):not(.ghost){width:auto; min-width:220px;}
+    .list-item:hover{background:var(--surface-2); border-radius:8px;}
+    table{font-size:13.5px;}
+  }
+
+  @media (min-width:1024px){
+    body{background:linear-gradient(180deg, var(--bg) 0%, #E4EAF0 100%);}
+    main{max-width:1080px; padding:28px 24px;}
+    .card{padding:24px;}
+    .stat .v{font-size:24px;}
+    .pie-svg{width:160px; height:160px; flex:0 0 160px;}
+    .chart-box{height:260px;}
+  }
+
+  /* Telas bem pequenas (celulares antigos, ~320-360px de largura): reduz
+     folgas para nada estourar a largura da tela. */
+  @media (max-width:359px){
+    main{padding:12px;}
+    .card{padding:12px;}
+    nav.tabs button{min-width:66px; font-size:10.5px; padding:12px 4px 10px;}
+    .seal-stat{width:126px; height:126px;}
+    .stat .v{font-size:19px;}
+  }
+
   #print-area{display:none;}
   @media print{
     @page{ size:A4; margin:11mm 12mm 14mm; }
