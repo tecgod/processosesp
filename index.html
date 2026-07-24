@@ -1,0 +1,3389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Relatório de Processos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF2F6;
+    --surface:#FFFFFF;
+    --surface-2:#F5F8FA;
+    --ink:#1B2733;
+    --ink-soft:#5C6B7A;
+    --line:#DCE3EA;
+    --brand:#234C6A;
+    --brand-dark:#163348;
+    --accent:#C98A2E;
+    --accent-soft:#F4E4C6;
+    --danger:#B23A48;
+    --danger-soft:#F6E1E3;
+    --success:#2F7D5D;
+    --success-soft:#DEEFE6;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(27,39,51,.06), 0 6px 20px rgba(27,39,51,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:84px;
+  }
+  h1,h2,h3{font-family:'Fraunces',serif; letter-spacing:-.01em; margin:0;}
+  .mono{font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums;}
+
+  header.top{
+    background:var(--brand);
+    color:#fff;
+    padding:18px 18px 40px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.top::after{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 18px);
+    pointer-events:none;
+  }
+  .top-row{display:flex; align-items:center; justify-content:space-between; position:relative; z-index:1;}
+  .brand-mark{display:flex; align-items:center; gap:10px;}
+  .brand-mark .seal{
+    width:34px; height:34px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.75);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces',serif; font-weight:700; font-size:15px;
+    transform:rotate(-8deg);
+  }
+  .top-title{font-size:20px; font-weight:600; color:#fff;}
+  .top-sub{font-size:12px; color:rgba(255,255,255,.7); margin-top:2px;}
+  .icon-btn{
+    background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25);
+    color:#fff; border-radius:10px; width:38px; height:38px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    font-size:16px;
+  }
+  .icon-btn:active{transform:scale(.94);}
+  .conn{display:flex; align-items:center; gap:6px; font-size:11px; color:rgba(255,255,255,.75); margin-top:10px; position:relative; z-index:1;}
+  .dot{width:7px; height:7px; border-radius:50%; background:#e0a940;}
+  .dot.ok{background:#5ad19a;}
+  .dot.err{background:#e2626f;}
+
+  nav.tabs{
+    display:flex; gap:6px;
+    background:var(--brand-dark);
+    padding:0 10px;
+    margin-top:-24px;
+    position:relative; z-index:2;
+    border-radius:16px 16px 0 0;
+    overflow-x:auto;
+  }
+  nav.tabs button{
+    flex:1; min-width:78px;
+    background:transparent; border:none; color:rgba(255,255,255,.55);
+    padding:14px 6px 12px; font-size:11.5px; font-weight:600;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    cursor:pointer; border-bottom:2px solid transparent;
+    font-family:'Inter',sans-serif;
+  }
+  nav.tabs button .ic{font-size:17px;}
+  nav.tabs button.active{color:#fff; border-bottom-color:var(--accent);}
+
+  /* Quando sobram poucas abas visíveis (ex: nível "consulta", que só vê
+     Relatórios e Dashboard), tirar o flex:1 evita que elas esticem e
+     fiquem nas pontas — em vez disso ficam com largura natural, uma do
+     lado da outra, centralizadas na barra. */
+  nav.tabs.tabs-centralizadas{ justify-content:center; }
+  nav.tabs.tabs-centralizadas button{ flex:0 0 auto; min-width:96px; }
+
+  main{padding:16px; max-width:760px; margin:0 auto;}
+  section.tab{display:none;}
+  section.tab.active{display:block; animation:fade .18s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow); margin-bottom:14px;
+  }
+  .card h2{font-size:16px; margin-bottom:12px; color:var(--brand-dark);}
+  .card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .card-head h2{margin-bottom:0;}
+  .chart-toggle{display:flex; gap:3px; background:var(--surface-2); border:1px solid var(--line); border-radius:9px; padding:2px;}
+  .chart-toggle button{border:none; background:transparent; padding:5px 9px; border-radius:7px; cursor:pointer; font-size:14px; line-height:1;}
+  .chart-toggle button.active{background:var(--brand); box-shadow:0 1px 2px rgba(0,0,0,.15);}
+  .card h2 .stamp-tag{
+    display:inline-block; font-family:'JetBrains Mono',monospace; font-size:10px;
+    background:var(--accent-soft); color:#8a5c14; padding:2px 7px; border-radius:5px;
+    margin-left:8px; vertical-align:middle; letter-spacing:.04em;
+  }
+
+  label{display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin:10px 0 5px;}
+  select, input[type=text], input[type=number], input[type=date], input[type=month], input[type=password]{
+    width:100%; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px;
+    font-size:15px; font-family:'Inter',sans-serif; background:var(--surface-2); color:var(--ink);
+  }
+  select:focus, input:focus{outline:2px solid var(--brand); outline-offset:1px; background:#fff;}
+  .row{display:flex; gap:10px;}
+  .row > div{flex:1;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    background:var(--brand); color:#fff; border:none; border-radius:10px;
+    padding:12px 16px; font-size:14.5px; font-weight:600; cursor:pointer;
+    font-family:'Inter',sans-serif; width:100%; margin-top:12px;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn.accent{background:var(--accent);}
+  .btn.ghost{background:transparent; color:var(--brand); border:1.5px solid var(--line); width:auto;}
+  .btn.danger{background:transparent; color:var(--danger); border:none; width:auto; padding:6px 8px; font-size:13px; margin:0;}
+  .btn.danger-solid{background:var(--danger); color:#fff;}
+  .btn.small{width:auto; padding:8px 12px; font-size:13px; margin-top:0;}
+
+  .list-item{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 0; border-bottom:1px solid var(--line);
+  }
+  .list-item:last-child{border-bottom:none;}
+  .list-item .name{font-weight:600; font-size:14.5px;}
+  .list-item .meta{font-size:12px; color:var(--ink-soft);}
+  .badge{
+    font-family:'JetBrains Mono',monospace; font-size:11.5px; background:var(--surface-2);
+    border:1px solid var(--line); padding:2px 8px; border-radius:20px; color:var(--ink-soft);
+  }
+  .empty{text-align:center; color:var(--ink-soft); font-size:13.5px; padding:24px 10px;}
+  .empty .ic{font-size:26px; display:block; margin-bottom:8px;}
+
+  .seg{display:flex; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:3px; margin-bottom:12px;}
+  .seg button{
+    flex:1; border:none; background:transparent; padding:9px 2px; font-size:11.5px; font-weight:600;
+    color:var(--ink-soft); border-radius:8px; cursor:pointer; font-family:'Inter',sans-serif;
+    line-height:1.2;
+  }
+  .seg button.active{background:var(--brand); color:#fff;}
+
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th, td{padding:8px 8px; text-align:left; border-bottom:1px solid var(--line);}
+  th{color:var(--ink-soft); font-size:11px; text-transform:uppercase; letter-spacing:.04em; font-weight:700;}
+  td.num, th.num{text-align:right; font-family:'JetBrains Mono',monospace;}
+  tr.total-row td{font-weight:700; background:var(--surface-2);}
+  .table-wrap{overflow-x:auto; margin-top:6px;}
+  td.resumido-operador{vertical-align:middle; font-weight:700; border-right:1px solid var(--line); background:var(--surface-2);}
+  tr.rl-grupo-alt td:not(.resumido-operador){background:rgba(22,51,72,.035);}
+  tr.rl-grupo-inicio td{border-top:2px solid var(--brand);}
+
+  .period-nav{display:flex; align-items:center; gap:8px; margin-bottom:10px;}
+  .period-nav .lbl{flex:1; font-size:13px; font-weight:600; color:var(--brand-dark); text-align:center;}
+  .period-nav button{
+    width:34px; height:34px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2);
+    cursor:pointer; font-size:15px; color:var(--brand);
+  }
+
+  .stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px;}
+  .stat{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; box-shadow:var(--shadow);}
+  .stat.clickable{cursor:pointer; transition:.15s;}
+  .stat.clickable:active{transform:scale(.97);}
+  .stat.clickable:hover{border-color:var(--brand); box-shadow:0 2px 4px rgba(27,39,51,.1), 0 8px 22px rgba(27,39,51,.1);}
+  .stat .v{font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:600; color:var(--brand-dark);}
+  .stat .l{font-size:11px; color:var(--ink-soft); margin-top:2px;}
+
+  .panel-card{
+    background:linear-gradient(160deg, var(--brand-dark) 0%, var(--brand) 62%, #2E5D80 100%);
+    position:relative; overflow:hidden; border:none;
+  }
+  .panel-card::before{
+    content:""; position:absolute; inset:0;
+    background:radial-gradient(circle at 22% 18%, rgba(255,255,255,.14), transparent 55%),
+      repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 22px);
+    pointer-events:none;
+  }
+  .panel-card input[type="date"], .panel-card input[type="month"]{
+    background:rgba(255,255,255,.92); position:relative; z-index:1;
+  }
+
+  .seal-stat{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:#fff; border-radius:50%; position:relative; z-index:1;
+    width:150px; height:150px; margin:6px auto 14px;
+    background:radial-gradient(circle at 34% 30%, rgba(255,255,255,.16), rgba(255,255,255,0) 60%);
+  }
+  .seal-ring{
+    position:absolute; inset:0; border-radius:50%;
+    border:3px double rgba(255,255,255,.55);
+    box-shadow:0 0 0 6px rgba(201,138,46,.12), 0 0 22px rgba(201,138,46,.35);
+    animation:pulseGlow 2.6s ease-in-out infinite;
+  }
+  .seal-stat .v{
+    font-family:'JetBrains Mono',monospace; font-size:40px; font-weight:800; letter-spacing:.01em;
+    text-shadow:0 0 14px rgba(255,204,120,.55), 0 0 2px rgba(255,255,255,.6);
+  }
+  .seal-stat .l{font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; opacity:.9; margin-top:2px;}
+  .seal-stat .d{font-size:10px; opacity:.75; margin-top:6px; font-family:'JetBrains Mono',monospace;}
+
+  @keyframes pulseGlow{
+    0%,100%{ box-shadow:0 0 0 6px rgba(201,138,46,.12), 0 0 18px rgba(201,138,46,.3); }
+    50%{ box-shadow:0 0 0 9px rgba(201,138,46,.18), 0 0 30px rgba(201,138,46,.55); }
+  }
+
+  /* Anel giratório tipo "radar" ao redor do selo — dá um ar futurista ao
+     número principal do dashboard, sempre girando suavemente. */
+  .seal-ring::after{
+    content:""; position:absolute; inset:-6px; border-radius:50%;
+    background:conic-gradient(from 0deg, transparent 0deg, rgba(244,206,140,.9) 28deg, transparent 78deg, transparent 360deg);
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+            mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    animation:dashRingSpin 2.8s linear infinite;
+    pointer-events:none;
+  }
+  @keyframes dashRingSpin{ to{ transform:rotate(360deg); } }
+
+  /* Brilho que varre o painel principal quando a aba Dashboard é aberta —
+     efeito "ligou o holograma", só toca uma vez por abertura da aba. */
+  .panel-card.dash-sweep::after{
+    content:""; position:absolute; top:0; left:-60%; width:35%; height:100%; z-index:2;
+    background:linear-gradient(115deg, transparent 0%, rgba(255,255,255,.3) 45%, rgba(255,229,180,.6) 50%, rgba(255,255,255,.3) 55%, transparent 100%);
+    transform:skewX(-18deg);
+    animation:dashSweep 1.15s ease-out forwards;
+    pointer-events:none;
+  }
+  @keyframes dashSweep{ from{ left:-60%; } to{ left:130%; } }
+
+  /* Entrada escalonada dos blocos do dashboard (aplicada via JS, um card
+     de cada vez, de cima pra baixo) quando a aba é aberta. */
+  @keyframes dashCardIn{
+    from{ opacity:0; transform:translateY(16px) scale(.98); }
+    to{ opacity:1; transform:translateY(0) scale(1); }
+  }
+
+  /* Selos de destaque: sequência (streak) e recorde, no painel do dashboard */
+  .badges-row{position:relative; z-index:1; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:8px;}
+  .streak-badge, .record-badge{
+    display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:800;
+    padding:4px 10px; border-radius:20px; color:#fff; letter-spacing:.01em;
+    box-shadow:0 2px 8px rgba(0,0,0,.18);
+  }
+  .streak-badge{background:linear-gradient(135deg,#E2691F,#C98A2E);}
+  .record-badge{background:linear-gradient(135deg,#C98A2E,#8a5c14); animation:badgePop .5s ease-out;}
+  .growth-badge-dark{
+    display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:800;
+    padding:4px 10px; border-radius:20px; color:#fff; letter-spacing:.01em;
+    box-shadow:0 2px 8px rgba(0,0,0,.18);
+  }
+  .growth-badge-dark.up{background:linear-gradient(135deg,#2F7D5D,#1F5C42);}
+  .growth-badge-dark.down{background:linear-gradient(135deg,#B23A48,#7E2733);}
+  .growth-badge-dark.flat{background:linear-gradient(135deg,#5C6B7A,#3E4956);}
+  @keyframes badgePop{
+    0%{ transform:scale(.4); opacity:0; }
+    60%{ transform:scale(1.12); opacity:1; }
+    100%{ transform:scale(1); }
+  }
+
+  /* Sparkline compacta (tendência dos últimos dias/meses) */
+  .spark-wrap{position:relative; z-index:1; height:38px; margin:2px auto 0; max-width:280px;}
+  .spark-svg{width:100%; height:100%; display:block;}
+  .spark-caption{position:relative; z-index:1; font-size:9.5px; color:rgba(255,255,255,.68); text-transform:uppercase; letter-spacing:.06em; margin-top:2px;}
+
+  /* Animação de entrada das barras/pizza/linha — dá a sensação de
+     movimento sempre que o dashboard é (re)desenhado. */
+  @keyframes growUp{
+    from{ transform:scaleY(0); opacity:.4; }
+    to{ transform:scaleY(1); opacity:1; }
+  }
+  @keyframes fadeInUp{
+    from{ transform:translateY(6px); opacity:0; }
+    to{ transform:translateY(0); opacity:1; }
+  }
+  @keyframes popIn{
+    from{ transform:scale(.5); opacity:0; }
+    to{ transform:scale(1); opacity:1; }
+  }
+  .cbar-svg .barra{
+    transform-box:fill-box; transform-origin:50% 100%;
+    animation:growUp .55s cubic-bezier(.34,1.32,.64,1) both;
+  }
+  .cbar-svg .bar-val, .cbar-svg .bar-pct{ animation:fadeInUp .4s ease-out both; }
+  .pie-svg path{
+    transform-box:view-box; transform-origin:100px 100px;
+    animation:popIn .5s cubic-bezier(.34,1.32,.64,1) both;
+  }
+  .line-svg .line-area{ animation:fadeInUp .6s ease-out both; }
+  .line-svg circle{ animation:popIn .4s ease-out both; }
+
+
+  .chart-box{position:relative; height:230px; margin-top:6px;}
+  .chart-empty{display:flex; align-items:center; justify-content:center; height:100%; color:var(--ink-soft); font-size:13px;}
+
+  /* Gráfico de coluna (SVG puro): colunas lado a lado, cores sólidas e
+     vivas, com grade e eixo Y — como num gráfico de planilha de verdade. */
+  .cbar-chart{display:flex; flex-direction:column; height:100%;}
+  .cbar-legend{display:flex; flex-wrap:wrap; gap:6px 8px; justify-content:center; margin-bottom:10px; flex:0 0 auto;}
+  .cbar-legend-item{
+    display:flex; align-items:center; gap:5px; font-size:11px; font-weight:600;
+    white-space:nowrap; padding:4px 9px; border-radius:20px; border:1.3px solid; line-height:1;
+  }
+  .cbar-leg-nome{color:var(--ink);}
+  .cbar-leg-num{font-family:'JetBrains Mono',monospace; font-weight:800; font-size:11.5px;}
+  .cbar-leg-pct{font-family:'JetBrains Mono',monospace; color:var(--ink-soft); font-size:10px;}
+  .cbar-swatch{width:10px; height:10px; border-radius:3px; flex-shrink:0;}
+  .cbar-svg-wrap{flex:1; min-height:0;}
+  .cbar-svg{width:100%; height:100%; display:block;}
+  .cbar-svg .grid-line{stroke:var(--line); stroke-width:1;}
+  .cbar-svg .axis-line{stroke:#AFBCC7; stroke-width:1.2;}
+  .cbar-svg .axis-label{font-family:'JetBrains Mono',monospace; font-size:8.5px; fill:#8a97a4;}
+  .cbar-svg .cat-label{font-family:'Inter',sans-serif; font-size:8.5px; fill:#8a97a4;}
+  .cbar-svg .bar-val{font-family:'JetBrains Mono',monospace; font-weight:700; font-size:11px; fill:var(--ink);}
+  .cbar-svg .bar-pct{font-family:'JetBrains Mono',monospace; font-size:8px; fill:#8a97a4;}
+  .cbar-svg .barra{transition:filter .15s, opacity .15s; cursor:default;}
+  .cbar-svg .barra:hover{filter:brightness(1.1) saturate(1.12);}
+
+  /* Gráfico de pizza (SVG puro) */
+  .pie-wrap{display:flex; align-items:center; gap:14px; height:100%; flex-wrap:nowrap;}
+  .pie-svg{width:140px; height:140px; flex:0 0 140px;}
+  .pie-legend{flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; max-height:210px; overflow-y:auto;}
+  .pie-leg-item{font-size:11.5px; color:var(--ink-soft); display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .pie-leg-item b{color:var(--ink); font-family:'JetBrains Mono',monospace; flex-shrink:0;}
+  .pie-dot{width:9px; height:9px; border-radius:50%; flex-shrink:0;}
+
+  /* Gráfico de linha (SVG puro) */
+  .line-svg{width:100%; height:100%;}
+  .line-svg text{font-family:'JetBrains Mono',monospace; fill:#5C6B7A;}
+  .rank{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line);}
+  .rank.rank-destaque{background:var(--accent-soft); margin:0 -8px; padding:8px; border-radius:8px; border-bottom:none;}
+  .rank.rank-destaque .name, .rank.rank-destaque .qty{color:#8a5c14;}
+  .rank:last-child{border-bottom:none;}
+  .rank .pos{width:22px; height:22px; border-radius:6px; background:var(--surface-2); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--ink-soft);}
+  .rank .name{flex:1; font-size:13.5px; font-weight:600;}
+  .rank .qty{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--brand-dark); font-weight:700;}
+
+  /* Ranking do dia — versão dinâmica com anéis de progresso animados
+     (mesma linguagem visual do gráfico de pizza: traço se desenhando,
+     cores por analista consistentes com o gráfico logo acima). */
+  .rank2-list{display:flex; flex-direction:column;}
+  .rank2{
+    display:flex; align-items:center; gap:10px; padding:9px 6px; border-radius:12px;
+    opacity:0; transform:translateX(-8px);
+    animation:rank2In .5s cubic-bezier(.22,.7,.3,1) forwards;
+    animation-delay:calc(var(--i) * 70ms);
+    transition:background .2s;
+    cursor:pointer;
+  }
+  .rank2:hover{background:var(--surface-2);}
+  .rank2:not(:first-child){border-top:1px solid var(--line);}
+  @keyframes rank2In{from{opacity:0; transform:translateX(-8px);} to{opacity:1; transform:translateX(0);}}
+
+  .rank2-pos{width:16px; flex:0 0 16px; text-align:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:800; color:var(--ink-soft);}
+  .rank2.top1 .rank2-pos{color:#C98A2E;}
+  .rank2.top2 .rank2-pos{color:#8a97a4;}
+  .rank2.top3 .rank2-pos{color:#9C6B3E;}
+
+  .rank2-ring-wrap{position:relative; width:36px; height:36px; flex:0 0 36px;}
+  .rank2-ring{width:36px; height:36px; transform:rotate(-90deg); display:block;}
+  .rank2-ring-bg{fill:none; stroke:var(--surface-2); stroke-width:3;}
+  .rank2-ring-fg{fill:none; stroke-width:3; stroke-linecap:round; transition:stroke-dashoffset 1.1s cubic-bezier(.3,.7,.25,1);}
+  .rank2-initial{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:800;}
+  .rank2.top1 .rank2-ring-wrap{animation:rank2Pulse 2.2s ease-in-out infinite;}
+  @keyframes rank2Pulse{0%,100%{filter:drop-shadow(0 0 3px rgba(201,138,46,.35));} 50%{filter:drop-shadow(0 0 8px rgba(201,138,46,.75));}}
+
+  .rank2-info{flex:1; min-width:0;}
+  .rank2-name{font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .rank2-bar-wrap{height:4px; background:var(--surface-2); border-radius:3px; margin-top:5px; overflow:hidden;}
+  .rank2-bar-fill{height:100%; width:0%; border-radius:3px; transition:width 1.1s cubic-bezier(.3,.7,.25,1);}
+
+  .rank2-qty{display:flex; flex-direction:column; align-items:flex-end; flex:0 0 auto; padding-left:2px;}
+  .rank2-qty-num{font-family:'JetBrains Mono',monospace; font-size:15.5px; font-weight:800; color:var(--brand-dark); line-height:1;}
+  .rank2-qty-label{font-size:9px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.03em; margin-top:2px; white-space:nowrap;}
+
+  .rank2.rank2-destaque{background:var(--accent-soft);}
+  .rank2.rank2-destaque .rank2-name, .rank2.rank2-destaque .rank2-qty-num{color:#8a5c14;}
+
+  .rank2-chevron{
+    flex:0 0 auto; margin-left:2px; font-size:13px; color:var(--ink-soft);
+    transition:transform .3s cubic-bezier(.3,.7,.25,1);
+  }
+  .rank2.rank2-aberto{background:var(--surface-2);}
+  .rank2.rank2-aberto .rank2-chevron{transform:rotate(180deg); color:var(--brand);}
+
+  /* Leque animado: abre "ali mesmo", sem modal, esticando/desmaiando uma
+     caixa com o detalhamento por tipo de processo daquele analista. */
+  .rank2-leque{max-height:0; overflow:hidden; transition:max-height .42s cubic-bezier(.3,.7,.25,1);}
+  .rank2-leque-inner{display:flex; flex-direction:column; gap:6px; padding:2px 10px 12px 54px;}
+  .rank2-leque-item{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--surface-2); border:1px solid var(--line); border-radius:9px; padding:6px 10px;
+    font-size:12.5px; opacity:0; transform:translateY(-6px);
+    animation:rank2LequeIn .32s cubic-bezier(.22,.7,.3,1) forwards;
+    animation-delay:calc(var(--j) * 55ms);
+  }
+  @keyframes rank2LequeIn{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:translateY(0);}}
+  .rank2-leque-tipo{font-weight:600; color:var(--ink);}
+  .rank2-leque-qtd{font-family:'JetBrains Mono',monospace; font-weight:800; color:var(--brand-dark); font-size:12px; white-space:nowrap;}
+  .rank2-leque-vazio{font-size:12px; color:var(--ink-soft); padding:4px 10px 10px 54px;}
+
+  .toolbar{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+
+  .modal-bg{
+    position:fixed; inset:0; background:rgba(20,30,40,.55); display:none;
+    align-items:flex-end; justify-content:center; z-index:50; backdrop-filter:blur(2px);
+  }
+  .modal-bg.show{display:flex;}
+  .modal{background:#fff; border-radius:18px 18px 0 0; padding:20px; width:100%; max-width:520px; max-height:88vh; overflow-y:auto;}
+  @media (min-width:600px){ .modal-bg{align-items:center;} .modal{border-radius:16px;} }
+  .modal h3{font-size:17px; margin-bottom:4px;}
+  .modal p.hint{font-size:12.5px; color:var(--ink-soft); margin:6px 0 4px; line-height:1.5;}
+  .modal-close{position:absolute; top:14px; right:14px;}
+  .modal-top{display:flex; justify-content:space-between; align-items:flex-start; position:relative;}
+
+  .toast{
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; padding:11px 18px; border-radius:10px; font-size:13.5px;
+    opacity:0; pointer-events:none; transition:.25s; z-index:80; max-width:88%; text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast.err{background:var(--danger);}
+  .toast.ok{background:var(--success);}
+
+  .individual-card{border:1px dashed var(--line); border-radius:12px; padding:12px; margin-top:10px; background:var(--surface-2);}
+  .individual-card h4{font-size:14px; margin:0 0 6px; color:var(--brand-dark); font-family:'Fraunces',serif; display:flex; align-items:center; gap:6px;}
+  .individual-card .tot{font-size:12px; color:var(--ink-soft); margin-bottom:6px;}
+  .individual-card .medalha{font-size:15px;}
+
+  /* Selo de posição no ranking (1º, 2º, 3º...) ao lado do nome do analista */
+  .pos-badge{
+    display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px;
+    border-radius:6px; background:var(--brand); color:#fff; font-size:10.5px; font-weight:800; font-family:'JetBrains Mono',monospace;
+  }
+  .pos-badge.top1{background:#C98A2E;}
+  .pos-badge.top2{background:#8a97a4;}
+  .pos-badge.top3{background:#9C6B3E;}
+
+  /* Bloco de texto narrativo "bem mastigado" — usado no relatório geral,
+     nos cartões individuais por analista e na análise por tipo. */
+  .narrativa{
+    font-size:12.5px; line-height:1.6; color:var(--ink); background:var(--surface);
+    border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0 10px;
+  }
+  .narrativa b{color:var(--brand-dark);}
+  .narrativa .up{color:var(--success); font-weight:700;}
+  .narrativa .down{color:var(--danger); font-weight:700;}
+
+  /* Selo de variação (crescimento/queda) ao lado de um número grande */
+  .growth-chip{
+    display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:800;
+    padding:2px 7px; border-radius:20px; margin-top:4px; font-family:'JetBrains Mono',monospace;
+  }
+  .growth-chip.up{background:var(--success-soft); color:var(--success);}
+  .growth-chip.down{background:var(--danger-soft); color:var(--danger);}
+  .growth-chip.flat{background:var(--surface-2); color:var(--ink-soft);}
+
+  /* Mini barra de participação (% do total) usada dentro de tabelas */
+  .mini-pct-wrap{display:flex; align-items:center; gap:6px;}
+  .mini-pct-bar{flex:1; height:6px; background:var(--surface-2); border-radius:4px; overflow:hidden; min-width:34px;}
+  .mini-pct-fill{height:100%; background:var(--brand); border-radius:4px;}
+  .mini-pct-num{font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--ink-soft); min-width:30px; text-align:right;}
+
+  /* Card "Análise detalhada por tipo de processo" */
+  .tipo-analise-row{border-bottom:1px solid var(--line); padding:10px 0;}
+  .tipo-analise-row:last-child{border-bottom:none;}
+  .tipo-analise-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;}
+  .tipo-analise-head h4{font-size:13.5px; margin:0; color:var(--brand-dark); font-family:'Fraunces',serif;}
+  .tipo-analise-head .chip{font-family:'JetBrains Mono',monospace; font-size:11.5px; font-weight:700; color:var(--brand); background:var(--surface-2); border-radius:20px; padding:2px 9px; white-space:nowrap;}
+  .tipo-analise-txt{font-size:12px; color:var(--ink-soft); line-height:1.5;}
+  .tipo-analise-txt b{color:var(--ink);}
+
+  .insight-box{
+    margin-top:14px; background:linear-gradient(135deg, var(--accent-soft), #FBF3E2);
+    border:1px solid #E4C68C; border-radius:12px; padding:12px 14px;
+    font-size:13px; line-height:1.55; color:#5C4210;
+  }
+  .insight-box:empty{display:none;}
+  .insight-box b{color:#3E2C0A;}
+  .insight-box .insight-tag{
+    display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.04em; color:#8a5c14; margin-bottom:4px;
+  }
+
+  ::placeholder{color:#9AA8B5;}
+
+  #login-screen{
+    position:fixed; inset:0; z-index:300; background:var(--brand-dark);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  #login-screen.hide{display:none;}
+  .login-card{background:var(--surface); border-radius:18px; padding:28px 24px; width:100%; max-width:360px; box-shadow:0 20px 60px rgba(0,0,0,.35);}
+  .login-card h1{font-size:20px; margin-bottom:4px; color:var(--brand-dark);}
+  .login-card > p{font-size:12.5px; color:var(--ink-soft); margin:0 0 14px;}
+  .login-error{font-size:12.5px; color:var(--danger); margin-top:8px; min-height:16px;}
+  .login-hint{margin-top:14px; font-size:11px; color:var(--ink-soft); line-height:1.5;}
+
+  .nivel-badge{
+    display:inline-block; font-size:10.5px; font-weight:700; text-transform:uppercase;
+    padding:3px 8px; border-radius:6px; letter-spacing:.03em; white-space:nowrap;
+  }
+  .nivel-badge.administrador{background:var(--accent-soft); color:#8a5c14;}
+  .nivel-badge.operador{background:#DCEAF7; color:#234C6A;}
+  .nivel-badge.consulta{background:var(--surface-2); color:var(--ink-soft); border:1px solid var(--line);}
+  #user-badge{align-self:center; margin-right:2px;}
+
+  #print-area{display:none;}
+  @media print{
+    @page{ size:A4; margin:11mm 12mm 14mm; }
+    @page{ @bottom-right{ content:"Página " counter(page) " de " counter(pages); font-family:'Inter',sans-serif; font-size:8.5px; color:#7A8894; } }
+    body *{ visibility:hidden; }
+    #print-area, #print-area *{ visibility:visible; }
+    #print-area{
+      display:block; position:absolute; top:0; left:0; width:100%;
+      padding:0; margin:0; color:#1B2733; background:#fff;
+      font-family:'Inter',-apple-system,sans-serif;
+    }
+
+    /* ---- Capa / cabeçalho do relatório ---- */
+    .print-cover{
+      display:flex; align-items:center; justify-content:space-between;
+      background:#234C6A; color:#fff; padding:13px 18px; border-radius:8px;
+      margin-bottom:12px; page-break-after:avoid; page-break-inside:avoid;
+      position:relative; overflow:hidden;
+    }
+    .print-cover::after{
+      content:""; position:absolute; inset:0;
+      background:repeating-linear-gradient(135deg, rgba(255,255,255,.045) 0 2px, transparent 2px 20px);
+    }
+    .print-cover-left{position:relative; z-index:1;}
+    .print-cover .seal{
+      width:30px; height:30px; border-radius:50%; border:2px solid rgba(255,255,255,.8);
+      display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif;
+      font-weight:700; font-size:14px; transform:rotate(-8deg); margin-bottom:5px;
+    }
+    .print-cover h1{font-family:'Fraunces',serif; font-size:18px; margin:0 0 2px; font-weight:700; letter-spacing:-.01em;}
+    .print-cover .sub{font-size:11px; color:rgba(255,255,255,.85); margin:0;}
+    .print-cover-right{position:relative; z-index:1; text-align:right; font-size:9.5px; color:rgba(255,255,255,.8); line-height:1.55;}
+    .print-cover-right b{color:#fff; font-size:11px;}
+    .print-cover-right .tag{
+      display:inline-block; background:#C98A2E; color:#fff; font-weight:700; font-size:8.5px;
+      letter-spacing:.05em; text-transform:uppercase; padding:2px 8px; border-radius:20px; margin-bottom:3px;
+    }
+
+    /* ---- Resumo executivo (cards) ---- */
+    .print-resumo-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px; page-break-inside:avoid;}
+    .print-resumo-card{
+      border:1px solid #DCE3EA; border-left:3px solid #234C6A; border-radius:6px;
+      padding:6px 10px; background:#F8FAFB;
+    }
+    .print-resumo-card .v{font-family:'JetBrains Mono',monospace; font-size:17px; font-weight:700; color:#163348; line-height:1.1;}
+    .print-resumo-card .l{font-size:8px; color:#5C6B7A; text-transform:uppercase; letter-spacing:.03em; margin-top:1px; font-weight:600;}
+
+    .print-insight{
+      background:#F4E4C6; border:1px solid #E4C68C; border-radius:6px; padding:8px 12px;
+      font-size:10.5px; line-height:1.45; color:#5C4210; margin-bottom:12px; page-break-inside:avoid;
+    }
+    .print-insight b{color:#3E2C0A;}
+
+    /* ---- Seções ---- */
+    .print-section{margin-bottom:12px; page-break-inside:avoid;}
+    .print-section.quebra{page-break-before:always;}
+    .print-section h2{
+      font-family:'Fraunces',serif; font-size:13px; margin:0 0 6px; color:#234C6A;
+      padding-bottom:4px; border-bottom:2px solid #234C6A; display:flex; align-items:center; justify-content:space-between;
+    }
+    .print-section h2 .tot-chip{
+      font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:700; color:#8a5c14;
+      background:#F4E4C6; padding:1px 8px; border-radius:20px;
+    }
+    .print-section h3{font-family:'Fraunces',serif; font-size:12px; margin:8px 0 4px; color:#163348;}
+
+    /* Duas colunas lado a lado, para caber mais conteúdo por folha */
+    .print-cols-2{display:flex; gap:14px; align-items:flex-start;}
+    .print-cols-2 > .print-section{flex:1; min-width:0; margin-bottom:12px;}
+
+    /* ---- Tabelas ---- */
+    #print-area table{width:100%; border-collapse:collapse; font-size:9.5px; margin-bottom:2px;}
+    #print-area th, #print-area td{border:1px solid #DCE3EA; padding:3px 6px; text-align:left;}
+    #print-area thead th{background:#234C6A; color:#fff; font-size:8.5px; text-transform:uppercase; letter-spacing:.03em; font-weight:700; border-color:#234C6A;}
+    #print-area th.num, #print-area td.num{text-align:right; font-family:'JetBrains Mono',monospace;}
+    #print-area td.resumido-operador{vertical-align:middle; font-weight:700; background:#F0F4F8;}
+    #print-area tr.rl-grupo-alt td:not(.resumido-operador){background:#F7F9FB;}
+    #print-area tr.rl-grupo-inicio td{border-top:2px solid #234C6A;}
+    #print-area tbody tr:nth-child(even){background:#F5F8FA;}
+    #print-area tr.tot td{background:#EDF2F6; font-weight:700; border-top:2px solid #234C6A;}
+
+    /* ---- Ranking em barras (CSS puro, imprime perfeitamente) ---- */
+    .print-rank{margin-bottom:2px;}
+    .print-rank-row{display:flex; align-items:center; gap:6px; margin-bottom:3px; page-break-inside:avoid;}
+    .print-rank-pos{
+      width:14px; height:14px; border-radius:4px; background:#EDF2F6; border:1px solid #DCE3EA;
+      display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:700; color:#5C6B7A; flex-shrink:0;
+    }
+    .print-rank-pos.top1{background:#C98A2E; color:#fff; border-color:#C98A2E;}
+    .print-rank-name{width:90px; flex-shrink:0; font-size:9px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .print-rank-bar-wrap{flex:1; background:#EDF2F6; border-radius:4px; height:10px; position:relative; overflow:hidden;}
+    .print-rank-bar{height:100%; background:linear-gradient(90deg,#234C6A,#3B6A8F); border-radius:4px;}
+    .print-rank-val{width:26px; text-align:right; flex-shrink:0; font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; color:#163348;}
+
+    /* ---- Análise narrativa por tipo de processo ---- */
+    .print-tipo-row{border-bottom:1px solid #EDF2F6; padding:5px 0; page-break-inside:avoid;}
+    .print-tipo-row:last-child{border-bottom:none;}
+    .print-tipo-row .head{display:flex; justify-content:space-between; gap:6px; font-size:10px; font-weight:700; color:#163348;}
+    .print-tipo-row .chip{font-family:'JetBrains Mono',monospace; font-size:9px; color:#8a5c14; background:#F4E4C6; border-radius:20px; padding:0 7px;}
+    .print-tipo-row p{font-size:9px; color:#5C6B7A; margin:2px 0 0; line-height:1.4;}
+
+    /* ---- Bloco individual (grade de 2 colunas para caber mais por folha) ---- */
+    .print-individual-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+    .print-individual{border:1px solid #DCE3EA; border-radius:6px; padding:7px 9px; page-break-inside:avoid;}
+    .print-individual h3{margin:0 0 2px; display:flex; align-items:center; justify-content:space-between; gap:6px;}
+    .print-individual .tot{font-size:9px; color:#5C6B7A; margin-bottom:4px;}
+    .print-individual .cols{display:flex; gap:8px;}
+    .print-individual .cols > div{flex:1; min-width:0;}
+
+    .print-footer-note{
+      margin-top:12px; padding-top:6px; border-top:1px solid #DCE3EA;
+      font-size:8px; color:#8a97a4; text-align:center; line-height:1.4;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <h1>Relatório de Processos</h1>
+    <p>Entre com seu usuário e senha para continuar.</p>
+    <label>Usuário</label>
+    <input type="text" id="login-usuario" placeholder="Ex: admin" autocomplete="username">
+    <label>Senha</label>
+    <input type="password" id="login-senha" placeholder="••••••••" autocomplete="current-password">
+    <button class="btn" id="btn-login">Entrar</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<header class="top">
+  <div class="top-row">
+    <div class="brand-mark">
+      <div class="seal">R</div>
+      <div>
+        <div class="top-title">Relatório de Processos</div>
+        <div class="top-sub">Distribuição de processos por analista</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span class="nivel-badge" id="user-badge"></span>
+      <button class="icon-btn" id="btn-refresh" title="Atualizar">⟳</button>
+      <button class="icon-btn" id="btn-config" title="Configuração">⚙</button>
+      <button class="icon-btn" id="btn-logout" title="Sair">⏻</button>
+    </div>
+  </div>
+  <div class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Não configurado</span></div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="registrar" class="active"><span class="ic">📥</span>Registrar</button>
+  <button data-tab="analistas"><span class="ic">👥</span>Analistas</button>
+  <button data-tab="processos"><span class="ic">🗂</span>Processos</button>
+  <button data-tab="relatorios"><span class="ic">📊</span>Relatórios</button>
+  <button data-tab="dashboard"><span class="ic">📈</span>Dashboard</button>
+  <button data-tab="usuarios" id="tab-btn-usuarios"><span class="ic">👤</span>Usuários</button>
+  <button data-tab="backup" id="tab-btn-backup"><span class="ic">🗄</span>Backup</button>
+</nav>
+
+<main>
+
+  <!-- REGISTRAR -->
+  <section class="tab active" id="tab-registrar">
+    <div class="card">
+      <h2>Novo registro <span class="stamp-tag" id="hoje-label"></span></h2>
+      <p style="font-size:12px; color:var(--ink-soft); margin:-6px 0 8px;">Escolha o analista, o tipo e a quantidade — aperte <b>Enter</b> a cada passo. Fica tudo guardado no aparelho e só vai pro Google Sheets quando você mandar.</p>
+      <label>Analista</label>
+      <select id="reg-analista"></select>
+      <label>Tipo de processo</label>
+      <select id="reg-processo"></select>
+      <label>Quantidade</label>
+      <input type="number" id="reg-quantidade" min="1" step="1" placeholder="Ex: 5" inputmode="numeric">
+      <button class="btn" id="btn-registrar">Adicionar</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h2>Pendentes <span class="stamp-tag" id="pend-count">0</span></h2>
+      </div>
+      <div id="pend-lista"></div>
+      <button class="btn accent" id="btn-enviar-pendentes">📤 Enviar pendentes para o Google Sheets</button>
+    </div>
+
+    <div class="card">
+      <h2>Hoje (já no Google Sheets)</h2>
+      <div id="hoje-lista"></div>
+    </div>
+  </section>
+
+  <!-- ANALISTAS -->
+  <section class="tab" id="tab-analistas">
+    <div class="card">
+      <h2>Cadastrar analista</h2>
+      <label>Nome do analista</label>
+      <input type="text" id="novo-analista" placeholder="Ex: Maria Souza">
+      <button class="btn" id="btn-add-analista">Cadastrar</button>
+    </div>
+    <div class="card">
+      <h2>Analistas cadastrados</h2>
+      <div id="lista-analistas"></div>
+    </div>
+  </section>
+
+  <!-- PROCESSOS -->
+  <section class="tab" id="tab-processos">
+    <div class="card">
+      <h2>Cadastrar tipo de processo</h2>
+      <label>Nome do tipo de processo</label>
+      <input type="text" id="novo-processo" placeholder="Ex: Gratificação, Bolsa...">
+      <button class="btn accent" id="btn-add-processo">Cadastrar</button>
+    </div>
+    <div class="card">
+      <h2>Tipos cadastrados</h2>
+      <div id="lista-processos"></div>
+    </div>
+  </section>
+
+  <!-- RELATORIOS -->
+  <section class="tab" id="tab-relatorios">
+    <div class="card">
+      <h2>Período</h2>
+      <div class="seg" id="seg-periodo">
+        <button data-p="diario" class="active">Diário</button>
+        <button data-p="semanal">Semanal</button>
+        <button data-p="quinzenal">Quinzenal</button>
+        <button data-p="mensal">Mensal</button>
+        <button data-p="livre">A definir</button>
+      </div>
+      <div id="periodo-controles"></div>
+      <div class="period-nav" id="periodo-nav-wrap">
+        <button id="periodo-prev">‹</button>
+        <div class="lbl" id="periodo-label">—</div>
+        <button id="periodo-next">›</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Resumo do período</h2>
+      <div class="stat-grid">
+        <div class="stat clickable" id="rs-card-total"><div class="v mono" id="rs-total">0</div><div class="l">Total de processos ↗</div><div id="rs-total-growth"></div></div>
+        <div class="stat clickable" id="rs-card-registros"><div class="v mono" id="rs-registros">0</div><div class="l">Registros lançados ↗</div></div>
+        <div class="stat clickable" id="rs-card-analistas"><div class="v mono" id="rs-analistas">0</div><div class="l">Analistas envolvidos ↗</div></div>
+        <div class="stat clickable" id="rs-card-tipos"><div class="v mono" id="rs-tipos">0</div><div class="l">Tipos envolvidos ↗</div></div>
+      </div>
+      <div class="insight-box" id="rs-insight"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 id="rs-chart-titulo">Por analista</h2>
+        <div class="chart-toggle" data-chart="chart-rs-principal" id="rs-chart-estilo">
+          <button data-style="bar" class="active" title="Coluna">📊</button>
+          <button data-style="pie" title="Pizza">🥧</button>
+        </div>
+      </div>
+      <div class="seg" id="seg-rs-visao" style="margin-bottom:10px;">
+        <button data-v="analista" class="active">Por analista</button>
+        <button data-v="tipo">Por tipo de processo</button>
+      </div>
+      <div class="chart-box"><div id="chart-rs-principal"></div></div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg, var(--brand), var(--brand-dark)); border:none;">
+      <h2 style="color:#fff;">📑 Relatório executivo completo</h2>
+      <p style="font-size:12.5px; color:rgba(255,255,255,.8); margin:-4px 0 10px; line-height:1.5;">Gera um documento pronto para impressão ou PDF: capa, resumo executivo, destaques do período, ranking visual e a tabela geral — no formato certo para apresentar ao chefe.</p>
+      <button class="btn accent" id="btn-print-executivo">🖨 Gerar relatório executivo (PDF/Impressão)</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h2>Relatório geral (analista × tipo)</h2>
+      </div>
+      <div class="table-wrap"><table id="tbl-geral"></table></div>
+      <div class="toolbar">
+        <button class="btn ghost small" id="btn-csv-geral">⬇ Baixar CSV — geral</button>
+        <button class="btn ghost small" id="btn-print-geral">🖨 Imprimir / Exportar PDF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h2>Relatório resumido</h2>
+      </div>
+      <p style="font-size:12px; color:var(--ink-soft); margin:-6px 0 8px;">Lista simples e direta: operador, tipo de processo e quantidade — sem cruzamentos, fácil de ler e compartilhar.</p>
+      <div class="table-wrap"><table id="tbl-resumido"></table></div>
+      <div class="toolbar">
+        <button class="btn ghost small" id="btn-csv-resumido">⬇ Baixar CSV — resumido</button>
+        <button class="btn ghost small" id="btn-print-resumido">🖨 Imprimir / Exportar PDF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Análise detalhada por tipo de processo</h2>
+      <p style="font-size:12px; color:var(--ink-soft); margin:-6px 0 8px;">Quem puxou cada tipo de processo no período, em texto direto — sem precisar cruzar tabela.</p>
+      <div id="rs-tipos-analise"></div>
+    </div>
+
+    <div class="card">
+      <h2>Relatório individual por analista</h2>
+      <label>Analista</label>
+      <select id="ind-analista">
+        <option value="__todos__">Todos os analistas</option>
+      </select>
+      <div id="ind-conteudo"></div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section class="tab" id="tab-dashboard">
+    <div class="card">
+      <div class="seg" id="seg-dash-visao">
+        <button data-v="geral" class="active">Geral</button>
+        <button data-v="individual">Individual</button>
+      </div>
+      <div id="dash-visao-analista" style="display:none;">
+        <label>Analista</label>
+        <select id="dash-analista"></select>
+      </div>
+    </div>
+
+    <div class="seg" id="seg-dash">
+      <button data-d="diario" class="active">Diário</button>
+      <button data-d="semanal">Semanal</button>
+      <button data-d="quinzenal">Quinzenal</button>
+      <button data-d="mensal">Mensal</button>
+      <button data-d="livre">A definir</button>
+    </div>
+
+    <div id="dash-diario">
+      <div class="card panel-card" style="text-align:center;">
+        <div class="seal-stat">
+          <div class="seal-ring"></div>
+          <div class="v mono" id="dd-total">0</div>
+          <div class="l" id="dd-total-label">processos hoje</div>
+          <div class="d" id="dd-data">—</div>
+        </div>
+        <div class="badges-row" id="dd-badges"></div>
+        <div class="spark-wrap" id="dd-sparkline"></div>
+        <div class="spark-caption">Últimos 7 dias</div>
+        <input type="date" id="dd-date" style="max-width:220px; margin:8px auto 0;">
+      </div>
+      <div class="stat-grid">
+        <div class="stat clickable" id="dd-card-analistas">
+          <div class="v mono" id="dd-analistas">0</div><div class="l">Analistas ativos ↗</div>
+          <div class="meta" id="dd-analistas-nomes" style="margin-top:4px; line-height:1.4;"></div>
+        </div>
+        <div class="stat clickable" id="dd-card-tipo-top">
+          <div class="v mono" id="dd-tipo-top" style="font-size:16px;">—</div><div class="l">Tipo mais frequente ↗</div>
+        </div>
+      </div>
+      <div class="card" id="dd-card-analista">
+        <div class="card-head"><h2>Por analista</h2><div class="chart-toggle" data-chart="chart-dd-analista"><button data-style="bar" class="active" title="Coluna">📊</button><button data-style="pie" title="Pizza">🥧</button></div></div>
+        <div class="chart-box"><div id="chart-dd-analista"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Por tipo de processo</h2><div class="chart-toggle" data-chart="chart-dd-tipo"><button data-style="bar" class="active" title="Coluna">📊</button><button data-style="pie" title="Pizza">🥧</button></div></div>
+        <div class="chart-box"><div id="chart-dd-tipo"></div></div>
+      </div>
+      <div class="card" id="dd-card-ranking">
+        <h2>Ranking do dia</h2>
+        <div id="dd-ranking"></div>
+      </div>
+    </div>
+
+    <div id="dash-mensal" style="display:none;">
+      <div class="card panel-card" style="text-align:center;">
+        <div class="seal-stat">
+          <div class="seal-ring"></div>
+          <div class="v mono" id="dm-total">0</div>
+          <div class="l" id="dm-total-label">processos no período</div>
+          <div class="d" id="dm-data">—</div>
+        </div>
+        <div class="badges-row" id="dm-badges"></div>
+        <div class="spark-wrap" id="dm-sparkline"></div>
+        <div class="spark-caption" id="dm-spark-caption">Últimos 6 meses</div>
+        <div id="dm-periodo-controles" style="margin-top:8px;"></div>
+        <div class="period-nav" id="dm-periodo-nav-wrap" style="max-width:280px; margin:8px auto 0;">
+          <button id="dm-periodo-prev">‹</button>
+          <div class="lbl" id="dm-periodo-label" style="color:#fff;">—</div>
+          <button id="dm-periodo-next">›</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat clickable" id="dm-card-analistas">
+          <div class="v mono" id="dm-analistas">0</div><div class="l">Analistas ativos ↗</div>
+          <div class="meta" id="dm-analistas-nomes" style="margin-top:4px; line-height:1.4;"></div>
+        </div>
+        <div class="stat clickable" id="dm-card-tipo-top">
+          <div class="v mono" id="dm-tipo-top" style="font-size:16px;">—</div><div class="l">Tipo mais frequente ↗</div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Evolução diária no período</h2>
+        <div class="chart-box"><div id="chart-dm-linha"></div></div>
+      </div>
+      <div class="card" id="dm-card-analista">
+        <div class="card-head"><h2>Por analista</h2><div class="chart-toggle" data-chart="chart-dm-analista"><button data-style="bar" class="active" title="Coluna">📊</button><button data-style="pie" title="Pizza">🥧</button></div></div>
+        <div class="chart-box"><div id="chart-dm-analista"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Por tipo de processo</h2><div class="chart-toggle" data-chart="chart-dm-tipo"><button data-style="bar" class="active" title="Coluna">📊</button><button data-style="pie" title="Pizza">🥧</button></div></div>
+        <div class="chart-box"><div id="chart-dm-tipo"></div></div>
+      </div>
+      <div class="card" id="dm-card-ranking">
+        <h2>Ranking do período</h2>
+        <div id="dm-ranking"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- USUARIOS -->
+  <section class="tab" id="tab-usuarios">
+    <div class="card">
+      <h2>Novo usuário</h2>
+      <p style="font-size:12px; color:var(--ink-soft); margin:-6px 0 8px;">Administradores podem criar qualquer nível. Operadores só podem criar usuários de <b>consulta</b>.</p>
+      <label>Nome de usuário</label>
+      <input type="text" id="novo-usuario-login" placeholder="Ex: joao.silva">
+      <label>Senha</label>
+      <input type="password" id="novo-usuario-senha" placeholder="Mínimo 4 caracteres" autocomplete="new-password">
+      <label>Nível de acesso</label>
+      <select id="novo-usuario-nivel"></select>
+      <button class="btn" id="btn-add-usuario">Cadastrar usuário</button>
+    </div>
+    <div class="card">
+      <h2>Usuários cadastrados</h2>
+      <div id="lista-usuarios"></div>
+    </div>
+    <div class="card">
+      <h2>Minha conta</h2>
+      <p style="font-size:12.5px; color:var(--ink-soft); margin:-4px 0 10px;">Usuário logado: <b id="minha-conta-usuario"></b> — <span class="nivel-badge" id="minha-conta-nivel"></span></p>
+      <label>Senha atual</label>
+      <input type="password" id="senha-atual" autocomplete="current-password">
+      <label>Nova senha</label>
+      <input type="password" id="nova-senha" autocomplete="new-password">
+      <button class="btn ghost" id="btn-trocar-senha">Trocar minha senha</button>
+    </div>
+  </section>
+
+  <!-- BACKUP -->
+  <section class="tab" id="tab-backup">
+    <div class="card">
+      <h2>💾 Backup completo</h2>
+      <p style="font-size:12.5px; color:var(--ink-soft); margin:-4px 0 10px; line-height:1.6;">Baixa um arquivo <span class="mono">.json</span> com todos os dados da planilha: analistas, tipos de processo, registros e usuários (senhas ficam protegidas por hash). Guarde esse arquivo em local seguro — ele pode ser usado para restaurar o sistema completo caso algo dê errado.</p>
+      <div id="backup-info" style="font-size:12px; color:var(--ink-soft); margin-bottom:6px;"></div>
+      <button class="btn" id="btn-baixar-backup">⬇ Baixar backup agora (.json)</button>
+    </div>
+
+    <div class="card">
+      <h2>♻️ Restaurar backup</h2>
+      <p style="font-size:12.5px; color:var(--ink-soft); margin:-4px 0 10px; line-height:1.6;">
+        <b style="color:var(--danger);">Atenção:</b> restaurar um backup <b>substitui todos os dados atuais</b> da planilha (analistas, processos, registros e usuários) pelos dados do arquivo escolhido. Essa ação não pode ser desfeita — faça um backup atual antes de restaurar, se tiver dúvida.
+      </p>
+      <label>Arquivo de backup (.json)</label>
+      <input type="file" id="input-restaurar-backup" accept="application/json,.json">
+      <div id="restaurar-preview" style="font-size:12.5px; color:var(--ink-soft); margin-top:8px; line-height:1.6;"></div>
+      <button class="btn danger-solid" id="btn-restaurar-backup" style="display:none;">♻️ Restaurar este backup</button>
+    </div>
+  </section>
+
+</main>
+
+<div id="print-area"></div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="modal-config-bg">
+  <div class="modal">
+    <div class="modal-top">
+      <h3>Configuração</h3>
+      <button class="icon-btn modal-close" id="close-config" style="background:#EEE; color:#333; border-color:#DDD;">✕</button>
+    </div>
+    <p class="hint">Cole aqui a URL do App da Web gerada ao implantar o arquivo <b>Code.gs</b> no Google Apps Script da sua planilha (termina em <span class="mono">/exec</span>). Veja o comentário no topo do Code.gs para o passo a passo de implantação.</p>
+    <label>URL do App da Web</label>
+    <input type="text" id="cfg-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+    <button class="btn" id="btn-save-config">Salvar e conectar</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-detalhe-bg">
+  <div class="modal">
+    <div class="modal-top">
+      <h3 id="modal-detalhe-titulo">Detalhes</h3>
+      <button class="icon-btn modal-close" id="close-detalhe" style="background:#EEE; color:#333; border-color:#DDD;">✕</button>
+    </div>
+    <div id="modal-detalhe-conteudo"></div>
+  </div>
+</div>
+
+<script>
+// ---------------------------------------------------------------------
+// Estado
+// ---------------------------------------------------------------------
+var DB = { analistas: [], processos: [], registros: [], usuarios: [] };
+
+// ---------------------------------------------------------------------
+// Sessão / níveis de acesso
+// ---------------------------------------------------------------------
+var SESSAO = carregarSessao();
+function carregarSessao(){
+  try { return JSON.parse(localStorage.getItem('sp_sessao') || 'null'); }
+  catch(e){ return null; }
+}
+function salvarSessao(s){ SESSAO = s; localStorage.setItem('sp_sessao', JSON.stringify(s)); }
+function limparSessao(){ SESSAO = null; localStorage.removeItem('sp_sessao'); }
+function rotuloNivel(n){ return { administrador:'Administrador', operador:'Operador', consulta:'Consulta' }[n] || n; }
+var STATE = {
+  periodo: 'diario',
+  ref: new Date(),
+  livreInicio: null,
+  livreFim: null,
+  dashModo: 'diario',
+  dashDia: isoDate(new Date()),
+  dashRef: new Date(),
+  dashLivreInicio: null,
+  dashLivreFim: null,
+  dashVisao: 'geral',
+  dashAnalista: null,
+  rsVisao: 'analista',
+  chartStyles: carregarEstilosGrafico()
+};
+
+function carregarEstilosGrafico(){
+  try { return JSON.parse(localStorage.getItem('sp_chart_styles') || '{}'); }
+  catch(e){ return {}; }
+}
+function salvarEstilosGrafico(){ localStorage.setItem('sp_chart_styles', JSON.stringify(STATE.chartStyles)); }
+
+// URL padrão do Web App (Google Apps Script) já embutida no arquivo — não
+// precisa configurar na primeira vez. Se um dia você trocar de planilha,
+// é só abrir as configurações (⚙️) e colar a nova URL: ela fica salva no
+// navegador e passa a ter prioridade sobre esta padrão.
+var WEBAPP_URL_PADRAO = 'https://script.google.com/macros/s/AKfycbwHep2YzuwOQvsASURjTJDcaNilBeNhGhqxOE7ezGlvUTKg6yokly0zC0e_xxyOtxlc/exec';
+function getWebAppUrl(){ return localStorage.getItem('sp_webapp_url') || WEBAPP_URL_PADRAO; }
+function setWebAppUrl(u){ localStorage.setItem('sp_webapp_url', u); }
+
+// ---------------------------------------------------------------------
+// Utilitários de data
+// ---------------------------------------------------------------------
+function pad(n){ return n < 10 ? '0'+n : ''+n; }
+function isoDate(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function parseISO(s){ var p = s.split('-'); return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10)); }
+function fmtBR(iso){ var p = iso.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function addDays(d, n){ var r = new Date(d); r.setDate(r.getDate()+n); return r; }
+function addMonths(d, n){ var r = new Date(d); r.setMonth(r.getMonth()+n); return r; }
+function startOfWeek(d){ var r = new Date(d); var dow = r.getDay(); var diff = (dow === 0 ? -6 : 1 - dow); r.setDate(r.getDate()+diff); return r; }
+function startOfMonth(d){ return new Date(d.getFullYear(), d.getMonth(), 1); }
+function endOfMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, 0); }
+
+// Número da semana no padrão ISO 8601 (semana 1 = a que contém a
+// primeira quinta-feira do ano; segunda-feira é o primeiro dia da
+// semana — mesma regra usada por Google Agenda/Outlook). Uma semana
+// "cheia" tem sempre 52 ou, em alguns anos, 53. Retorna também o ano
+// ISO da semana (relevante na virada do ano, quando ela pode pertencer
+// ao ano anterior ou seguinte).
+function infoSemanaISO(d){
+  var data = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  var diaSemana = data.getUTCDay() || 7; // domingo vira 7, não 0
+  data.setUTCDate(data.getUTCDate() + 4 - diaSemana); // vai pra quinta-feira da mesma semana
+  var anoIso = data.getUTCFullYear();
+  var inicioAno = new Date(Date.UTC(anoIso, 0, 1));
+  var numero = Math.ceil((((data - inicioAno) / 86400000) + 1) / 7);
+  return { numero: numero, ano: anoIso };
+}
+
+// Calcula início/fim/label de um período a partir do tipo (diario, semanal,
+// quinzenal, mensal, livre), uma data de referência e (só para "livre") um
+// intervalo de datas escolhido manualmente. Extraída como função compartilhada
+// pra que o Dashboard use exatamente a mesma régua de períodos do Relatório.
+function calcularPeriodo(tipo, ref, livreInicio, livreFim){
+  if (tipo === 'diario'){
+    var iso = isoDate(ref);
+    return { inicio: iso, fim: iso, label: fmtBR(iso) };
+  }
+  if (tipo === 'semanal'){
+    var seg = startOfWeek(ref);
+    var dom = addDays(seg, 6);
+    var infoSem = infoSemanaISO(seg);
+    return { inicio: isoDate(seg), fim: isoDate(dom), label: 'Semana '+infoSem.numero+'/'+infoSem.ano+' ('+fmtBR(isoDate(seg))+' a '+fmtBR(isoDate(dom))+')' };
+  }
+  if (tipo === 'quinzenal'){
+    var meses2 = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    var dia = ref.getDate();
+    var ini2, fim2, rotulo;
+    if (dia <= 15){
+      ini2 = new Date(ref.getFullYear(), ref.getMonth(), 1);
+      fim2 = new Date(ref.getFullYear(), ref.getMonth(), 15);
+      rotulo = '1ª quinzena de '+meses2[ini2.getMonth()]+'/'+ini2.getFullYear();
+    } else {
+      ini2 = new Date(ref.getFullYear(), ref.getMonth(), 16);
+      fim2 = endOfMonth(ref);
+      rotulo = '2ª quinzena de '+meses2[ini2.getMonth()]+'/'+ini2.getFullYear();
+    }
+    return { inicio: isoDate(ini2), fim: isoDate(fim2), label: rotulo };
+  }
+  if (tipo === 'mensal'){
+    var ini = startOfMonth(ref);
+    var fim = endOfMonth(ref);
+    var meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    return { inicio: isoDate(ini), fim: isoDate(fim), label: meses[ini.getMonth()]+' de '+ini.getFullYear() };
+  }
+  // livre
+  var i = livreInicio || isoDate(ref);
+  var f = livreFim || isoDate(ref);
+  return { inicio: i, fim: f, label: fmtBR(i)+' a '+fmtBR(f) };
+}
+
+function periodoAtual(){
+  return calcularPeriodo(STATE.periodo, STATE.ref, STATE.livreInicio, STATE.livreFim);
+}
+
+// Mesma régua de períodos do Relatório, só que com navegação própria —
+// permite o Dashboard estar num período diferente do que está selecionado
+// na aba de Relatórios. Só é chamada quando STATE.dashModo !== 'diario'
+// (o painel diário tem sua própria lógica dedicada, com selo/sparkline
+// de 7 dias e seletor de data avulso).
+function periodoAtualDash(){
+  return calcularPeriodo(STATE.dashModo, STATE.dashRef, STATE.dashLivreInicio, STATE.dashLivreFim);
+}
+
+// Calcula o período imediatamente anterior, com a MESMA duração (em dias)
+// do período informado — usado só para comparação (crescimento/queda),
+// não altera a navegação do usuário.
+function periodoAnterior(p){
+  var ini = parseISO(p.inicio), fim = parseISO(p.fim);
+  var duracaoDias = Math.round((fim - ini) / 86400000) + 1;
+  var novoFim = addDays(ini, -1);
+  var novoIni = addDays(novoFim, -(duracaoDias - 1));
+  return { inicio: isoDate(novoIni), fim: isoDate(novoFim) };
+}
+
+// Calcula a variação entre um valor atual e o anterior, decidindo o
+// formato mais legível: quando a base anterior é pequena, uma variação
+// percentual "explode" pra números sem leitura prática (ex.: 1300% em vez
+// de "15x"), então nesse caso passamos a comparar em vezes. Usado tanto
+// pelo selo "▲ X%" quanto pela frase narrativa do relatório, pra manter
+// os dois sempre consistentes.
+function calcVariacao(atual, anterior){
+  if (!anterior){
+    return { tipo: atual > 0 ? 'novo' : 'flat', texto: '', multiplicador: false };
+  }
+  var variacaoPct = Math.round(((atual - anterior) / anterior) * 100);
+  if (variacaoPct >= 200){
+    var vezes = atual / anterior;
+    var vezesTxt = (vezes % 1 === 0 ? vezes.toFixed(0) : vezes.toFixed(1)) + 'x';
+    return { tipo: 'up', texto: vezesTxt, multiplicador: true };
+  }
+  if (variacaoPct > 0) return { tipo: 'up', texto: variacaoPct + '%', multiplicador: false };
+  if (variacaoPct < 0) return { tipo: 'down', texto: Math.abs(variacaoPct) + '%', multiplicador: false };
+  return { tipo: 'flat', texto: '0%', multiplicador: false };
+}
+
+// Monta o selo "▲ 12% (10 → 11 processos)" — sempre mostra os números
+// crus junto com o percentual (ou "Nx" quando a base é pequena), pra não
+// depender de a pessoa "decifrar" o que aquele número representa.
+function chipCrescimento(atual, anterior){
+  var r = calcVariacao(atual, anterior);
+  if (r.tipo === 'novo') return atual > 0 ? '<span class="growth-chip up">▲ novo — sem registros no período anterior</span>' : '';
+  var numeros = '('+anterior+' → '+atual+' processos)';
+  if (r.tipo === 'up') return '<span class="growth-chip up">▲ '+r.texto+' vs período anterior '+numeros+'</span>';
+  if (r.tipo === 'down') return '<span class="growth-chip down">▼ '+r.texto+' vs período anterior '+numeros+'</span>';
+  return '<span class="growth-chip flat">▬ estável vs período anterior '+numeros+'</span>';
+}
+
+// ---------------------------------------------------------------------
+// Comunicação com o backend (Apps Script)
+// ---------------------------------------------------------------------
+function toast(msg, tipo){
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (tipo ? ' '+tipo : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ el.className = 'toast'; }, 3200);
+}
+
+function setConn(status, texto){
+  var dot = document.getElementById('conn-dot');
+  var txt = document.getElementById('conn-text');
+  dot.className = 'dot' + (status ? ' '+status : '');
+  txt.textContent = texto;
+}
+
+function apiGet(){
+  var url = getWebAppUrl();
+  if (!url){ setConn('err', 'Não configurado'); return Promise.reject('sem-url'); }
+  setConn('', 'Sincronizando...');
+  return fetch(url, { method: 'GET' })
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if (!res.success) throw new Error(res.error || 'Falha ao carregar dados');
+      DB = res.data;
+      setConn('ok', 'Conectado — atualizado agora');
+      return DB;
+    })
+    .catch(function(err){
+      setConn('err', 'Erro de conexão');
+      toast('Erro ao sincronizar: ' + (err.message || err), 'err');
+      throw err;
+    });
+}
+
+function apiPost(action, payload){
+  var url = getWebAppUrl();
+  if (!url){ toast('Configure a URL do App da Web primeiro.', 'err'); return Promise.reject('sem-url'); }
+  payload = payload || {};
+  payload.action = action;
+  setConn('', 'Enviando...');
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita preflight CORS
+    body: JSON.stringify(payload)
+  })
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if (!res.success) throw new Error(res.error || 'Falha na operação');
+      DB = res.data;
+      setConn('ok', 'Conectado — atualizado agora');
+      return res;
+    })
+    .catch(function(err){
+      setConn('err', 'Erro de conexão');
+      toast(err.message || String(err), 'err');
+      throw err;
+    });
+}
+
+// ---------------------------------------------------------------------
+// Navegação por abas
+// ---------------------------------------------------------------------
+document.querySelectorAll('nav.tabs button').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('nav.tabs button').forEach(function(b){ b.classList.remove('active'); });
+    document.querySelectorAll('section.tab').forEach(function(s){ s.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    renderAll();
+    if (btn.dataset.tab === 'dashboard') tocarAberturaDashboard();
+  });
+});
+
+// Entrada "futurista" do dashboard: brilho varrendo o painel principal +
+// os cards/blocos surgindo em sequência (cascata), de cima pra baixo.
+// Só toca quando a aba Dashboard é aberta por clique — não a cada
+// atualização interna (troca de período, alternar gráfico, etc).
+function tocarAberturaDashboard(){
+  var sec = document.getElementById('tab-dashboard');
+  if (!sec) return;
+
+  var painel = sec.querySelector('.panel-card');
+  if (painel){
+    painel.classList.remove('dash-sweep');
+    void painel.offsetWidth; // força reflow pra poder repetir a animação
+    painel.classList.add('dash-sweep');
+  }
+
+  var blocos = sec.querySelectorAll('.card, .stat-grid, .seg');
+  blocos.forEach(function(el, i){
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = 'dashCardIn .5s cubic-bezier(.2,.8,.2,1) ' + Math.min(i * 55, 500) + 'ms both';
+  });
+}
+
+// ---------------------------------------------------------------------
+// Configuração
+// ---------------------------------------------------------------------
+document.getElementById('btn-config').addEventListener('click', function(){
+  if (SESSAO && SESSAO.nivel !== 'administrador'){ toast('Apenas administradores podem configurar o sistema.', 'err'); return; }
+  document.getElementById('cfg-url').value = getWebAppUrl();
+  document.getElementById('modal-config-bg').classList.add('show');
+});
+document.getElementById('close-config').addEventListener('click', function(){
+  document.getElementById('modal-config-bg').classList.remove('show');
+});
+document.getElementById('btn-save-config').addEventListener('click', function(){
+  var v = document.getElementById('cfg-url').value.trim();
+  if (!v){ toast('Informe a URL.', 'err'); return; }
+  setWebAppUrl(v);
+  document.getElementById('modal-config-bg').classList.remove('show');
+  carregarTudo();
+});
+document.getElementById('btn-refresh').addEventListener('click', function(){ carregarTudo(); });
+
+function abrirModalDetalhe(titulo, htmlConteudo){
+  document.getElementById('modal-detalhe-titulo').textContent = titulo;
+  document.getElementById('modal-detalhe-conteudo').innerHTML = htmlConteudo;
+  document.getElementById('modal-detalhe-bg').classList.add('show');
+}
+document.getElementById('close-detalhe').addEventListener('click', function(){
+  document.getElementById('modal-detalhe-bg').classList.remove('show');
+});
+
+function carregarTudo(){
+  apiGet().then(function(){ renderAll(); }).catch(function(){});
+}
+
+// ---------------------------------------------------------------------
+// Login / logout / níveis de acesso
+// ---------------------------------------------------------------------
+function fazerLogin(){
+  var usuario = document.getElementById('login-usuario').value.trim();
+  var senha = document.getElementById('login-senha').value;
+  var errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  if (!usuario || !senha){ errEl.textContent = 'Informe usuário e senha.'; return; }
+  apiPost('login', { usuario: usuario, senha: senha }).then(function(res){
+    salvarSessao(res.result);
+    document.getElementById('login-senha').value = '';
+    entrarNoApp();
+  }).catch(function(err){
+    errEl.textContent = (err && err.message) ? err.message : 'Usuário ou senha inválidos.';
+  });
+}
+document.getElementById('btn-login').addEventListener('click', fazerLogin);
+document.getElementById('login-senha').addEventListener('keydown', function(e){ if (e.key === 'Enter') fazerLogin(); });
+document.getElementById('login-usuario').addEventListener('keydown', function(e){
+  if (e.key !== 'Enter') return;
+  var senhaEl = document.getElementById('login-senha');
+  if (senhaEl.value){ fazerLogin(); } else { senhaEl.focus(); }
+});
+
+document.getElementById('btn-logout').addEventListener('click', function(){
+  if (!confirm('Deseja sair?')) return;
+  limparSessao();
+  location.reload();
+});
+
+function entrarNoApp(){
+  document.getElementById('login-screen').classList.add('hide');
+  aplicarPermissoes();
+  if (getWebAppUrl()){
+    carregarTudo();
+  } else if (SESSAO.nivel === 'administrador'){
+    setConn('err', 'Não configurado');
+    document.getElementById('modal-config-bg').classList.add('show');
+  } else {
+    setConn('err', 'Não configurado. Peça a um administrador para configurar o sistema.');
+  }
+}
+
+function aplicarPermissoes(){
+  if (!SESSAO) return;
+  var nivel = SESSAO.nivel;
+
+  var badge = document.getElementById('user-badge');
+  badge.textContent = SESSAO.usuario + ' · ' + rotuloNivel(nivel);
+  badge.className = 'nivel-badge ' + nivel;
+
+  var apenasConsulta = (nivel === 'consulta');
+  ['registrar','analistas','processos'].forEach(function(t){
+    var btn = document.querySelector('nav.tabs button[data-tab="'+t+'"]');
+    if (btn) btn.style.display = apenasConsulta ? 'none' : '';
+  });
+  document.querySelector('nav.tabs').classList.toggle('tabs-centralizadas', apenasConsulta);
+
+  var podeGerenciarUsuarios = (nivel === 'administrador' || nivel === 'operador');
+  var btnUsuarios = document.getElementById('tab-btn-usuarios');
+  if (btnUsuarios) btnUsuarios.style.display = podeGerenciarUsuarios ? '' : 'none';
+
+  var btnBackup = document.getElementById('tab-btn-backup');
+  if (btnBackup) btnBackup.style.display = (nivel === 'administrador') ? '' : 'none';
+
+  document.getElementById('btn-config').style.display = (nivel === 'administrador') ? '' : 'none';
+
+  // Se a aba ativa ficou oculta para este nível, muda para Relatórios
+  var abaAtiva = document.querySelector('nav.tabs button.active');
+  if (abaAtiva && abaAtiva.style.display === 'none'){
+    document.querySelectorAll('nav.tabs button').forEach(function(b){ b.classList.remove('active'); });
+    document.querySelectorAll('section.tab').forEach(function(s){ s.classList.remove('active'); });
+    document.querySelector('nav.tabs button[data-tab="relatorios"]').classList.add('active');
+    document.getElementById('tab-relatorios').classList.add('active');
+  }
+
+  preencherSelectNiveis();
+  document.getElementById('minha-conta-usuario').textContent = SESSAO.usuario;
+  var nivelSpan = document.getElementById('minha-conta-nivel');
+  nivelSpan.textContent = rotuloNivel(nivel);
+  nivelSpan.className = 'nivel-badge ' + nivel;
+}
+
+function preencherSelectNiveis(){
+  var sel = document.getElementById('novo-usuario-nivel');
+  if (!sel || !SESSAO) return;
+  var opcoes = [];
+  if (SESSAO.nivel === 'administrador'){
+    opcoes = [['administrador','Administrador'],['operador','Operador'],['consulta','Consulta']];
+  } else if (SESSAO.nivel === 'operador'){
+    opcoes = [['consulta','Consulta']];
+  }
+  sel.innerHTML = opcoes.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('');
+}
+
+// ---------------------------------------------------------------------
+// Gerenciamento de usuários
+// ---------------------------------------------------------------------
+function renderUsuarios(){
+  var wrap = document.getElementById('lista-usuarios');
+  if (!wrap) return;
+  if (!DB.usuarios || !DB.usuarios.length){
+    wrap.innerHTML = '<div class="empty"><span class="ic">👤</span>Nenhum usuário cadastrado ainda.</div>';
+    return;
+  }
+  var ordenado = DB.usuarios.slice().sort(function(a,b){ return (a.Usuario||'').localeCompare(b.Usuario||''); });
+  wrap.innerHTML = ordenado.map(function(u){
+    // Mesma regra usada para excluir: administrador mexe em qualquer um;
+    // operador só em usuário de nível "consulta". Redefinir senha é uma
+    // ação sensível, então segue a permissão mais restrita, não a de
+    // simplesmente visualizar a lista.
+    var podeGerenciar = SESSAO && (SESSAO.nivel === 'administrador' || (SESSAO.nivel === 'operador' && u.Nivel === 'consulta'));
+    return '<div class="list-item">' +
+      '<div><div class="name">'+escHtml(u.Usuario)+'</div><div class="meta"><span class="nivel-badge '+u.Nivel+'">'+rotuloNivel(u.Nivel)+'</span></div></div>' +
+      (podeGerenciar ? (
+        '<div style="display:flex; gap:6px;">' +
+          '<button class="btn ghost small" data-reset-usuario="'+escAttr(u.ID)+'" data-reset-nome="'+escAttr(u.Usuario)+'">Redefinir senha</button>' +
+          '<button class="btn danger" data-del-usuario="'+escAttr(u.ID)+'">✕</button>' +
+        '</div>'
+      ) : '') +
+    '</div>';
+  }).join('');
+  wrap.querySelectorAll('[data-del-usuario]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (!confirm('Excluir este usuário?')) return;
+      apiPost('deleteUsuario', { id: btn.dataset.delUsuario, solicitanteNivel: SESSAO.nivel }).then(function(){
+        toast('Usuário removido.', 'ok');
+        renderAll();
+      }).catch(function(){});
+    });
+  });
+  wrap.querySelectorAll('[data-reset-usuario]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var nome = btn.dataset.resetNome;
+      var novaSenha = prompt('Nova senha para "'+nome+'" (mínimo 4 caracteres):');
+      if (novaSenha === null) return; // cancelou
+      if (!novaSenha || novaSenha.length < 4){ toast('A nova senha deve ter pelo menos 4 caracteres.', 'err'); return; }
+      apiPost('resetSenhaUsuario', { id: btn.dataset.resetUsuario, novaSenha: novaSenha, solicitanteNivel: SESSAO.nivel }).then(function(){
+        toast('Senha de "'+nome+'" redefinida com sucesso.', 'ok');
+        renderAll();
+      }).catch(function(){});
+    });
+  });
+}
+
+document.getElementById('btn-add-usuario').addEventListener('click', function(){
+  var usuario = document.getElementById('novo-usuario-login').value.trim();
+  var senha = document.getElementById('novo-usuario-senha').value;
+  var nivel = document.getElementById('novo-usuario-nivel').value;
+  if (!usuario){ toast('Informe o nome de usuário.', 'err'); return; }
+  if (!senha || senha.length < 4){ toast('A senha deve ter pelo menos 4 caracteres.', 'err'); return; }
+  apiPost('addUsuario', { usuario: usuario, senha: senha, nivel: nivel, solicitanteNivel: SESSAO.nivel }).then(function(){
+    document.getElementById('novo-usuario-login').value = '';
+    document.getElementById('novo-usuario-senha').value = '';
+    toast('Usuário cadastrado.', 'ok');
+    renderAll();
+  }).catch(function(){});
+});
+
+document.getElementById('btn-trocar-senha').addEventListener('click', function(){
+  var atual = document.getElementById('senha-atual').value;
+  var nova = document.getElementById('nova-senha').value;
+  if (!atual || !nova){ toast('Preencha os dois campos.', 'err'); return; }
+  if (nova.length < 4){ toast('A nova senha deve ter pelo menos 4 caracteres.', 'err'); return; }
+  apiPost('trocarSenha', { id: SESSAO.id, senhaAtual: atual, novaSenha: nova }).then(function(){
+    document.getElementById('senha-atual').value = '';
+    document.getElementById('nova-senha').value = '';
+    toast('Senha alterada com sucesso.', 'ok');
+  }).catch(function(){});
+});
+
+// ---------------------------------------------------------------------
+// Registrar — fluxo local rápido (Enter avança de caixa em caixa;
+// os lançamentos ficam pendentes no aparelho até serem enviados em lote)
+// ---------------------------------------------------------------------
+var PENDENTES = carregarPendentesLocal();
+
+function carregarPendentesLocal(){
+  try { return JSON.parse(localStorage.getItem('sp_pendentes') || '[]'); }
+  catch(e){ return []; }
+}
+function salvarPendentesLocal(){ localStorage.setItem('sp_pendentes', JSON.stringify(PENDENTES)); }
+function nowHoraLocal(){ var d = new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+
+function focarProximo(id){
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.focus();
+  if (el.tagName === 'INPUT') el.select();
+}
+
+document.getElementById('reg-analista').addEventListener('change', function(){ focarProximo('reg-processo'); });
+document.getElementById('reg-analista').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); focarProximo('reg-processo'); }
+});
+document.getElementById('reg-processo').addEventListener('change', function(){ focarProximo('reg-quantidade'); });
+document.getElementById('reg-processo').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); focarProximo('reg-quantidade'); }
+});
+document.getElementById('reg-quantidade').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); adicionarPendente(); }
+});
+document.getElementById('btn-registrar').addEventListener('click', function(){ adicionarPendente(); });
+
+function adicionarPendente(){
+  var analista = document.getElementById('reg-analista').value;
+  var processo = document.getElementById('reg-processo').value;
+  var qtdEl = document.getElementById('reg-quantidade');
+  var qtd = qtdEl.value;
+  if (!analista || !processo){ toast('Cadastre analistas e tipos de processo antes de registrar.', 'err'); return; }
+  if (!qtd || parseInt(qtd,10) <= 0){ toast('Informe uma quantidade válida.', 'err'); qtdEl.focus(); return; }
+  PENDENTES.push({
+    tempId: 'p'+Date.now()+Math.random().toString(36).slice(2,7),
+    analista: analista, tipo: processo, quantidade: parseInt(qtd,10), hora: nowHoraLocal()
+  });
+  salvarPendentesLocal();
+  qtdEl.value = '';
+  atualizarViasComPendentes();
+  focarProximo('reg-analista');
+}
+
+function atualizarViasComPendentes(){
+  renderPendentes();
+  renderAnalistas();
+  renderProcessos();
+  renderRelatorios();
+  renderDashboard();
+}
+
+function renderPendentes(){
+  document.getElementById('pend-count').textContent = PENDENTES.length;
+  var wrap = document.getElementById('pend-lista');
+  if (!PENDENTES.length){
+    wrap.innerHTML = '<div class="empty"><span class="ic">📭</span>Nenhum lançamento pendente. O que você adicionar aqui fica só neste aparelho até enviar.</div>';
+    return;
+  }
+  wrap.innerHTML = PENDENTES.map(function(p){
+    return '<div class="list-item">' +
+      '<div><div class="name">'+escHtml(p.analista)+'</div><div class="meta">'+escHtml(p.tipo)+' · '+p.hora+' · ainda não enviado</div></div>' +
+      '<div style="display:flex; align-items:center; gap:8px;"><span class="badge">'+p.quantidade+'</span>' +
+      '<button class="btn danger" data-del-pendente="'+p.tempId+'">✕</button></div>' +
+    '</div>';
+  }).join('');
+  wrap.querySelectorAll('[data-del-pendente]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      PENDENTES = PENDENTES.filter(function(p){ return p.tempId !== btn.dataset.delPendente; });
+      salvarPendentesLocal();
+      atualizarViasComPendentes();
+    });
+  });
+}
+
+document.getElementById('btn-enviar-pendentes').addEventListener('click', function(){
+  if (!PENDENTES.length){ toast('Não há pendentes para enviar.', 'err'); return; }
+  var itens = PENDENTES.map(function(p){ return { tipoProcesso: p.tipo, quantidade: p.quantidade, analista: p.analista }; });
+  apiPost('addRegistrosLote', { itens: itens }).then(function(res){
+    toast((res.result || itens.length) + ' processo(s) enviado(s) para o Google Sheets.', 'ok');
+    PENDENTES = [];
+    salvarPendentesLocal();
+    renderAll();
+  }).catch(function(){});
+});
+
+window.addEventListener('beforeunload', function(e){
+  if (PENDENTES.length){ e.preventDefault(); e.returnValue = ''; }
+});
+
+function renderRegistrar(){
+  var selA = document.getElementById('reg-analista');
+  var selP = document.getElementById('reg-processo');
+  var curA = selA.value, curP = selP.value;
+  selA.innerHTML = DB.analistas.map(function(a){ return '<option value="'+escAttr(a.Nome)+'">'+escHtml(a.Nome)+'</option>'; }).join('') || '<option value="">— cadastre um analista —</option>';
+  selP.innerHTML = DB.processos.map(function(p){ return '<option value="'+escAttr(p.Nome)+'">'+escHtml(p.Nome)+'</option>'; }).join('') || '<option value="">— cadastre um tipo —</option>';
+  if (curA) selA.value = curA;
+  if (curP) selP.value = curP;
+
+  renderPendentes();
+
+  document.getElementById('hoje-label').textContent = fmtBR(isoDate(new Date()));
+  var hoje = isoDate(new Date());
+  var regsHoje = DB.registros.filter(function(r){ return r.Data === hoje; }).sort(function(a,b){ return (b.DataHoraRegistro||'').localeCompare(a.DataHoraRegistro||''); });
+  var wrap = document.getElementById('hoje-lista');
+  if (!regsHoje.length){
+    wrap.innerHTML = '<div class="empty"><span class="ic">🗒</span>Nenhum processo registrado hoje ainda.</div>';
+    return;
+  }
+  wrap.innerHTML = regsHoje.map(function(r){
+    var hora = (r.DataHoraRegistro || '').split('T')[1] || '';
+    hora = hora.slice(0,5);
+    return '<div class="list-item">' +
+      '<div><div class="name">'+escHtml(r.Analista)+'</div><div class="meta">'+escHtml(r.TipoProcesso)+' · '+hora+'</div></div>' +
+      '<div style="display:flex; align-items:center; gap:8px;"><span class="badge">'+r.Quantidade+'</span>' +
+      '<button class="btn danger" data-del-registro="'+escAttr(r.ID)+'">✕</button></div>' +
+    '</div>';
+  }).join('');
+  wrap.querySelectorAll('[data-del-registro]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (!confirm('Excluir este registro?')) return;
+      apiPost('deleteRegistro', { id: btn.dataset.delRegistro }).then(function(){ toast('Registro excluído.', 'ok'); renderAll(); }).catch(function(){});
+    });
+  });
+}
+
+// ---------------------------------------------------------------------
+// Cadastro de analistas
+// ---------------------------------------------------------------------
+document.getElementById('btn-add-analista').addEventListener('click', function(){
+  var input = document.getElementById('novo-analista');
+  var nome = input.value.trim();
+  if (!nome){ toast('Informe o nome do analista.', 'err'); return; }
+  apiPost('addAnalista', { nome: nome }).then(function(){
+    input.value = '';
+    toast('Analista cadastrado.', 'ok');
+    renderAll();
+  }).catch(function(){});
+});
+
+function contarPorAnalista(nome){
+  return obterRegistrosEfetivos().filter(function(r){ return r.Analista === nome; }).reduce(function(s,r){ return s + r.Quantidade; }, 0);
+}
+function contarPorProcesso(nome){
+  return obterRegistrosEfetivos().filter(function(r){ return r.TipoProcesso === nome; }).reduce(function(s,r){ return s + r.Quantidade; }, 0);
+}
+
+function renderAnalistas(){
+  var wrap = document.getElementById('lista-analistas');
+  if (!DB.analistas.length){ wrap.innerHTML = '<div class="empty"><span class="ic">👤</span>Nenhum analista cadastrado ainda.</div>'; return; }
+  var ordenado = DB.analistas.slice().sort(function(a,b){ return a.Nome.localeCompare(b.Nome); });
+  wrap.innerHTML = ordenado.map(function(a){
+    return '<div class="list-item">' +
+      '<div><div class="name">'+escHtml(a.Nome)+'</div><div class="meta">'+contarPorAnalista(a.Nome)+' processos no total</div></div>' +
+      '<button class="btn danger" data-del-analista="'+escAttr(a.ID)+'">✕</button>' +
+    '</div>';
+  }).join('');
+  wrap.querySelectorAll('[data-del-analista]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (!confirm('Excluir este analista? Os registros já lançados não serão apagados.')) return;
+      apiPost('deleteAnalista', { id: btn.dataset.delAnalista }).then(function(){ toast('Analista removido.', 'ok'); renderAll(); }).catch(function(){});
+    });
+  });
+}
+
+// ---------------------------------------------------------------------
+// Cadastro de tipos de processo
+// ---------------------------------------------------------------------
+document.getElementById('btn-add-processo').addEventListener('click', function(){
+  var input = document.getElementById('novo-processo');
+  var nome = input.value.trim();
+  if (!nome){ toast('Informe o nome do tipo de processo.', 'err'); return; }
+  apiPost('addProcesso', { nome: nome }).then(function(){
+    input.value = '';
+    toast('Tipo de processo cadastrado.', 'ok');
+    renderAll();
+  }).catch(function(){});
+});
+
+function renderProcessos(){
+  var wrap = document.getElementById('lista-processos');
+  if (!DB.processos.length){ wrap.innerHTML = '<div class="empty"><span class="ic">🗂</span>Nenhum tipo de processo cadastrado ainda.</div>'; return; }
+  var ordenado = DB.processos.slice().sort(function(a,b){ return a.Nome.localeCompare(b.Nome); });
+  wrap.innerHTML = ordenado.map(function(p){
+    return '<div class="list-item">' +
+      '<div><div class="name">'+escHtml(p.Nome)+'</div><div class="meta">'+contarPorProcesso(p.Nome)+' processos no total</div></div>' +
+      '<button class="btn danger" data-del-processo="'+escAttr(p.ID)+'">✕</button>' +
+    '</div>';
+  }).join('');
+  wrap.querySelectorAll('[data-del-processo]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (!confirm('Excluir este tipo de processo? Os registros já lançados não serão apagados.')) return;
+      apiPost('deleteProcesso', { id: btn.dataset.delProcesso }).then(function(){ toast('Tipo removido.', 'ok'); renderAll(); }).catch(function(){});
+    });
+  });
+}
+
+// ---------------------------------------------------------------------
+// Relatórios
+// ---------------------------------------------------------------------
+document.getElementById('seg-periodo').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-p]');
+  if (!btn) return;
+  document.querySelectorAll('#seg-periodo button').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  STATE.periodo = btn.dataset.p;
+  STATE.ref = new Date();
+  renderPeriodoControles();
+  renderRelatorios();
+});
+
+document.getElementById('periodo-prev').addEventListener('click', function(){ moverPeriodo(-1); });
+document.getElementById('periodo-next').addEventListener('click', function(){ moverPeriodo(1); });
+
+function moverPeriodo(dir){
+  if (STATE.periodo === 'diario') STATE.ref = addDays(STATE.ref, dir);
+  else if (STATE.periodo === 'semanal') STATE.ref = addDays(STATE.ref, dir*7);
+  else if (STATE.periodo === 'quinzenal') STATE.ref = moverQuinzena(STATE.ref, dir);
+  else if (STATE.periodo === 'mensal') STATE.ref = addMonths(STATE.ref, dir);
+  else return;
+  renderPeriodoControles();
+  renderRelatorios();
+}
+
+// Move a referência para a quinzena anterior/seguinte: dentro do mesmo mês
+// alterna entre dia 1 (1ª quinzena) e dia 16 (2ª quinzena); passando dos
+// limites, avança/recua um mês inteiro.
+function moverQuinzena(ref, dir){
+  var noiniciodomes = ref.getDate() <= 15;
+  if (dir > 0){
+    if (noiniciodomes) return new Date(ref.getFullYear(), ref.getMonth(), 16);
+    return new Date(ref.getFullYear(), ref.getMonth()+1, 1);
+  } else {
+    if (noiniciodomes) return new Date(ref.getFullYear(), ref.getMonth()-1, 16);
+    return new Date(ref.getFullYear(), ref.getMonth(), 1);
+  }
+}
+
+function renderPeriodoControles(){
+  var wrap = document.getElementById('periodo-controles');
+  var navWrap = document.getElementById('periodo-nav-wrap');
+  if (STATE.periodo === 'livre'){
+    navWrap.style.display = 'none';
+    wrap.innerHTML =
+      '<div class="row">' +
+        '<div><label>De</label><input type="date" id="livre-inicio" value="'+(STATE.livreInicio || isoDate(new Date()))+'"></div>' +
+        '<div><label>Até</label><input type="date" id="livre-fim" value="'+(STATE.livreFim || isoDate(new Date()))+'"></div>' +
+      '</div>';
+    document.getElementById('livre-inicio').addEventListener('change', function(){ STATE.livreInicio = this.value; renderRelatorios(); });
+    document.getElementById('livre-fim').addEventListener('change', function(){ STATE.livreFim = this.value; renderRelatorios(); });
+  } else {
+    navWrap.style.display = 'flex';
+    wrap.innerHTML = '';
+  }
+  document.getElementById('periodo-label').textContent = periodoAtual().label;
+}
+
+function pendentesComoRegistros(){
+  var hoje = isoDate(new Date());
+  return PENDENTES.map(function(p){
+    return { ID: 'pendente-'+p.tempId, Data: hoje, TipoProcesso: p.tipo, Quantidade: p.quantidade, Analista: p.analista, DataHoraRegistro: '', _pendente: true };
+  });
+}
+function obterRegistrosEfetivos(){
+  return DB.registros.concat(pendentesComoRegistros());
+}
+
+function filtrarPorPeriodo(inicio, fim){
+  return obterRegistrosEfetivos().filter(function(r){ return r.Data >= inicio && r.Data <= fim; });
+}
+
+var ULTIMO_PERIODO = { regs: [], label: '' };
+
+function renderRelatorios(){
+  var p = periodoAtual();
+  document.getElementById('periodo-label').textContent = p.label;
+  var regs = filtrarPorPeriodo(p.inicio, p.fim);
+
+  var totalQtd = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var analistasEnvolvidos = uniq(regs.map(function(r){ return r.Analista; }));
+  var tiposEnvolvidos = uniq(regs.map(function(r){ return r.TipoProcesso; }));
+
+  var pAnterior = periodoAnterior(p);
+  var regsAnterior = filtrarPorPeriodo(pAnterior.inicio, pAnterior.fim);
+  var totalAnterior = regsAnterior.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+
+  document.getElementById('rs-total').textContent = totalQtd;
+  document.getElementById('rs-registros').textContent = regs.length;
+  document.getElementById('rs-analistas').textContent = analistasEnvolvidos.length;
+  document.getElementById('rs-tipos').textContent = tiposEnvolvidos.length;
+  var growthEl = document.getElementById('rs-total-growth');
+  if (growthEl) growthEl.innerHTML = chipCrescimento(totalQtd, totalAnterior);
+
+  var insightBox = document.getElementById('rs-insight');
+  if (insightBox){
+    insightBox.innerHTML = regs.length
+      ? '<div class="insight-tag">📌 Destaques do período</div>' + gerarTextoInsight(regs, p.label, totalAnterior)
+      : '';
+  }
+
+  renderTiposAnalise(regs);
+
+  var porAnalistaPeriodo = agrupar(regs, 'Analista');
+  var analistasOrdPeriodo = Object.keys(porAnalistaPeriodo).sort(function(a,b){ return porAnalistaPeriodo[b]-porAnalistaPeriodo[a]; });
+  var porTipoPeriodo = agrupar(regs, 'TipoProcesso');
+  var tiposOrdPeriodo = Object.keys(porTipoPeriodo).sort(function(a,b){ return porTipoPeriodo[b]-porTipoPeriodo[a]; });
+
+  var titulo = document.getElementById('rs-chart-titulo');
+  if (titulo){
+    if (STATE.rsVisao === 'tipo'){
+      titulo.textContent = 'Por tipo de processo';
+      montarBarRanking('chart-rs-principal', tiposOrdPeriodo, tiposOrdPeriodo.map(function(t){ return porTipoPeriodo[t]; }), null);
+    } else {
+      titulo.textContent = 'Por analista';
+      montarBarRanking('chart-rs-principal', analistasOrdPeriodo, analistasOrdPeriodo.map(function(a){ return porAnalistaPeriodo[a]; }), null);
+    }
+  }
+
+  ULTIMO_PERIODO = { regs: regs, label: p.label };
+
+  renderTabelaGeral(regs, analistasEnvolvidos, tiposEnvolvidos);
+  renderTabelaResumida(regs);
+  renderIndividual(regs);
+}
+
+document.getElementById('seg-rs-visao').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-v]');
+  if (!btn) return;
+  document.querySelectorAll('#seg-rs-visao button').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  STATE.rsVisao = btn.dataset.v;
+  renderRelatorios();
+});
+
+document.getElementById('rs-card-total').addEventListener('click', function(){
+  abrirModalDetalhe('Total de processos — '+ULTIMO_PERIODO.label, tabelaRegistrosDetalhe(ULTIMO_PERIODO.regs));
+});
+document.getElementById('rs-card-registros').addEventListener('click', function(){
+  abrirModalDetalhe('Registros lançados — '+ULTIMO_PERIODO.label, tabelaRegistrosDetalhe(ULTIMO_PERIODO.regs));
+});
+document.getElementById('rs-card-analistas').addEventListener('click', function(){
+  var pares = uniq(ULTIMO_PERIODO.regs.map(function(r){ return r.Analista; })).map(function(a){
+    return [a, ULTIMO_PERIODO.regs.filter(function(r){ return r.Analista === a; }).reduce(function(s,r){ return s+r.Quantidade; },0)];
+  }).sort(function(a,b){ return b[1]-a[1]; });
+  abrirModalDetalhe('Analistas envolvidos — '+ULTIMO_PERIODO.label, tabelaPares('Analista','Qtd.', pares));
+});
+document.getElementById('rs-card-tipos').addEventListener('click', function(){
+  var pares = uniq(ULTIMO_PERIODO.regs.map(function(r){ return r.TipoProcesso; })).map(function(t){
+    return [t, ULTIMO_PERIODO.regs.filter(function(r){ return r.TipoProcesso === t; }).reduce(function(s,r){ return s+r.Quantidade; },0)];
+  }).sort(function(a,b){ return b[1]-a[1]; });
+  abrirModalDetalhe('Tipos envolvidos — '+ULTIMO_PERIODO.label, tabelaPares('Tipo de processo','Qtd.', pares));
+});
+
+// Agrupa por Operador + Tipo de processo, somando a quantidade — a base
+// do "Relatório resumido": uma linha por combinação, sem cruzamento de
+// tabela, ordenada por operador e depois pela quantidade (maior primeiro).
+function linhasResumidas(regs){
+  var mapa = {};
+  regs.forEach(function(r){
+    var chave = r.Analista + '\u0001' + r.TipoProcesso;
+    mapa[chave] = (mapa[chave] || 0) + r.Quantidade;
+  });
+  return Object.keys(mapa).map(function(k){
+    var partes = k.split('\u0001');
+    return { operador: partes[0], tipo: partes[1], qtd: mapa[k] };
+  }).sort(function(a, b){
+    return a.operador.localeCompare(b.operador) || b.qtd - a.qtd;
+  });
+}
+
+// Monta as linhas <tr> do relatório resumido mesclando (rowspan) a
+// célula do Operador quando ele aparece em mais de um tipo de processo
+// seguido — assim o nome sai só uma vez, não repetido em cada linha.
+// Cada grupo (um operador) também ganha uma borda mais forte no topo e
+// uma leve alternância de fundo (zebra por grupo, não por linha), pra
+// ficar visualmente óbvio onde um operador termina e o outro começa —
+// sem isso as linhas do meio (sem o nome repetido) pareciam "grudadas".
+// `linhas` já vem ordenada por operador (ver linhasResumidas).
+function construirLinhasResumidasHtml(linhas){
+  var html = '';
+  var i = 0;
+  var grupoIdx = 0;
+  while (i < linhas.length){
+    var operador = linhas[i].operador;
+    var j = i;
+    while (j < linhas.length && linhas[j].operador === operador) j++;
+    var span = j - i;
+    var corGrupo = (grupoIdx % 2 === 1) ? ' rl-grupo-alt' : '';
+    for (var k = i; k < j; k++){
+      var classes = ('rl-grupo' + corGrupo + (k === i && grupoIdx > 0 ? ' rl-grupo-inicio' : '')).trim();
+      html += '<tr class="' + classes + '">';
+      if (k === i) html += '<td rowspan="' + span + '" class="resumido-operador">' + escHtml(operador) + '</td>';
+      html += '<td>' + escHtml(linhas[k].tipo) + '</td><td class="num">' + linhas[k].qtd + '</td></tr>';
+    }
+    i = j;
+    grupoIdx++;
+  }
+  return html;
+}
+
+function renderTabelaResumida(regs){
+  var tabela = document.getElementById('tbl-resumido');
+  if (!tabela) return;
+  var linhas = linhasResumidas(regs);
+  if (!linhas.length){
+    tabela.innerHTML = '<tbody><tr><td class="empty" style="border:none;"><span class="ic">📄</span>Nenhum processo registrado neste período.</td></tr></tbody>';
+    return;
+  }
+  var totalGeral = linhas.reduce(function(s, l){ return s + l.qtd; }, 0);
+  tabela.innerHTML = '<thead><tr><th>Operador</th><th>Tipo de processo</th><th class="num">Quantidade</th></tr></thead>'
+    + '<tbody>' + construirLinhasResumidasHtml(linhas) + '<tr class="total-row"><td colspan="2">Total</td><td class="num">'+totalGeral+'</td></tr></tbody>';
+}
+
+function uniq(arr){ return arr.filter(function(v,i){ return arr.indexOf(v) === i; }); }
+
+function renderTabelaGeral(regs, analistas, tipos){
+  var tabela = document.getElementById('tbl-geral');
+  if (!regs.length){
+    tabela.innerHTML = '<tbody><tr><td class="empty" style="border:none;"><span class="ic">📄</span>Nenhum processo registrado neste período.</td></tr></tbody>';
+    return;
+  }
+  analistas = analistas.slice().sort(function(a,b){ return a.localeCompare(b); });
+  tipos = tipos.slice().sort(function(a,b){ return a.localeCompare(b); });
+
+  var matriz = {};
+  analistas.forEach(function(a){ matriz[a] = {}; tipos.forEach(function(t){ matriz[a][t] = 0; }); });
+  regs.forEach(function(r){ matriz[r.Analista][r.TipoProcesso] += r.Quantidade; });
+
+  var html = '<thead><tr><th>Analista</th>';
+  tipos.forEach(function(t){ html += '<th class="num">'+escHtml(t)+'</th>'; });
+  html += '<th class="num">Total</th><th class="num">% do total</th></tr></thead><tbody>';
+
+  var totalPorTipo = {}; tipos.forEach(function(t){ totalPorTipo[t] = 0; });
+  var totalGeralAntes = 0;
+  regs.forEach(function(r){ totalGeralAntes += r.Quantidade; });
+
+  var linhas = analistas.map(function(a){
+    var totalLinha = 0;
+    tipos.forEach(function(t){ totalLinha += matriz[a][t]; });
+    return { analista: a, total: totalLinha };
+  }).sort(function(x,y){ return y.total - x.total; });
+
+  var totalGeral = 0;
+  linhas.forEach(function(linha){
+    var a = linha.analista;
+    html += '<tr><td>'+escHtml(a)+'</td>';
+    tipos.forEach(function(t){
+      var v = matriz[a][t];
+      totalPorTipo[t] += v;
+      html += '<td class="num">'+(v || '—')+'</td>';
+    });
+    totalGeral += linha.total;
+    var pctLinha = totalGeralAntes ? Math.round((linha.total / totalGeralAntes) * 100) : 0;
+    html += '<td class="num"><b>'+linha.total+'</b></td>' +
+      '<td class="num"><div class="mini-pct-wrap"><div class="mini-pct-bar"><div class="mini-pct-fill" style="width:'+pctLinha+'%;"></div></div><span class="mini-pct-num">'+pctLinha+'%</span></div></td></tr>';
+  });
+
+  html += '<tr class="total-row"><td>Total</td>';
+  tipos.forEach(function(t){ html += '<td class="num">'+totalPorTipo[t]+'</td>'; });
+  html += '<td class="num">'+totalGeral+'</td><td class="num">100%</td></tr>';
+  html += '</tbody>';
+  tabela.innerHTML = html;
+}
+
+// Gera, por tipo de processo, um texto direto dizendo quanto ele
+// representou no período e quem foi o analista que mais puxou aquele tipo.
+function gerarAnaliseTipoTexto(tipo, regsDoTipo, totalGeralPeriodo){
+  var totalTipo = regsDoTipo.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var pctDoGeral = totalGeralPeriodo ? Math.round((totalTipo / totalGeralPeriodo) * 100) : 0;
+  var porAnalista = agrupar(regsDoTipo, 'Analista');
+  var analistasOrd = Object.keys(porAnalista).sort(function(a,b){ return porAnalista[b]-porAnalista[a]; });
+  var lider = analistasOrd[0];
+  var pctLider = Math.round((porAnalista[lider] / totalTipo) * 100);
+  var demais = analistasOrd.length - 1;
+
+  var txt = 'Foram <b>'+totalTipo+' processo(s)</b> deste tipo no período ('+pctDoGeral+'% do total geral). ';
+  if (analistasOrd.length === 1){
+    txt += '<b>'+escHtml(lider)+'</b> foi o único analista a lançar esse tipo, respondendo por 100% dele.';
+  } else {
+    txt += '<b>'+escHtml(lider)+'</b> lidera, com <b>'+porAnalista[lider]+' ocorrências</b> ('+pctLider+'% deste tipo), à frente de mais '+demais+' analista(s).';
+  }
+  return { html: txt, total: totalTipo, pctDoGeral: pctDoGeral, lider: lider };
+}
+
+function renderTiposAnalise(regs){
+  var wrap = document.getElementById('rs-tipos-analise');
+  if (!wrap) return;
+  if (!regs.length){
+    wrap.innerHTML = '<div class="empty">Nenhum processo registrado neste período.</div>';
+    return;
+  }
+  var totalGeral = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var porTipo = agrupar(regs, 'TipoProcesso');
+  var tiposOrd = Object.keys(porTipo).sort(function(a,b){ return porTipo[b]-porTipo[a]; });
+
+  wrap.innerHTML = tiposOrd.map(function(tipo, i){
+    var regsDoTipo = regs.filter(function(r){ return r.TipoProcesso === tipo; });
+    var analise = gerarAnaliseTipoTexto(tipo, regsDoTipo, totalGeral);
+    return '<div class="tipo-analise-row">' +
+      '<div class="tipo-analise-head"><h4>'+(i===0?'🏆 ':'')+escHtml(tipo)+'</h4><span class="chip">'+analise.total+' ('+analise.pctDoGeral+'%)</span></div>' +
+      '<div class="tipo-analise-txt">'+analise.html+'</div>' +
+    '</div>';
+  }).join('');
+}
+
+// Texto narrativo "bem mastigado" sobre 1 analista dentro do período:
+// posição no ranking do time, % do total, comparação com a média do
+// time, tipo mais frequente e melhor dia. Usado tanto na tela quanto
+// no relatório impresso/PDF, para manter a mesma informação nos dois.
+function gerarNarrativaAnalista(nome, regsAnalista, regsPeriodoTodos){
+  var total = regsAnalista.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  if (!total) return '';
+  var totalGeral = regsPeriodoTodos.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var pctDoTime = totalGeral ? Math.round((total / totalGeral) * 100) : 0;
+
+  var porAnalistaGeral = agrupar(regsPeriodoTodos, 'Analista');
+  var rankingGeral = Object.keys(porAnalistaGeral).sort(function(a,b){ return porAnalistaGeral[b]-porAnalistaGeral[a]; });
+  var posicao = rankingGeral.indexOf(nome) + 1;
+  var mediaTime = rankingGeral.length ? totalGeral / rankingGeral.length : 0;
+  var diffMedia = mediaTime ? Math.round(((total - mediaTime) / mediaTime) * 100) : 0;
+
+  var porTipo = agrupar(regsAnalista, 'TipoProcesso');
+  var tiposOrd = Object.keys(porTipo).sort(function(a,b){ return porTipo[b]-porTipo[a]; });
+  var tipoTop = tiposOrd[0];
+  var pctTipoTop = Math.round((porTipo[tipoTop] / total) * 100);
+
+  var porData = agrupar(regsAnalista, 'Data');
+  var datasOrd = Object.keys(porData).sort(function(a,b){ return porData[b]-porData[a]; });
+  var melhorDia = datasOrd[0];
+
+  var fraseMedia = diffMedia >= 0
+    ? '<span class="up">'+diffMedia+'% acima</span> da média do time'
+    : '<span class="down">'+Math.abs(diffMedia)+'% abaixo</span> da média do time';
+
+  return '<b>'+escHtml(nome)+'</b> ocupa a <b>'+posicao+'ª posição</b> no ranking do período, com <b>'+total+' processo(s)</b> ('+pctDoTime+'% do total do time) — '+fraseMedia+' (~'+Math.round(mediaTime)+' processo(s) por analista). ' +
+    'O tipo mais frequente para '+escHtml(nome)+' foi <b>'+escHtml(tipoTop)+'</b> ('+porTipo[tipoTop]+' ocorrência(s), '+pctTipoTop+'% do próprio total). ' +
+    'O dia de maior produção foi <b>'+fmtBR(melhorDia)+'</b>, com <b>'+porData[melhorDia]+' processo(s)</b>.';
+}
+
+function medalhaPosicao(pos){
+  if (pos === 1) return '<span class="medalha">🥇</span>';
+  if (pos === 2) return '<span class="medalha">🥈</span>';
+  if (pos === 3) return '<span class="medalha">🥉</span>';
+  return '<span class="pos-badge'+(pos<=3?' top'+pos:'')+'">'+pos+'º</span>';
+}
+
+function renderIndividual(regsPeriodo){
+  var sel = document.getElementById('ind-analista');
+  var cur = sel.value;
+  var nomes = DB.analistas.slice().sort(function(a,b){ return a.Nome.localeCompare(b.Nome); }).map(function(a){ return a.Nome; });
+  sel.innerHTML = '<option value="__todos__">Todos os analistas</option>' + nomes.map(function(n){ return '<option value="'+escAttr(n)+'">'+escHtml(n)+'</option>'; }).join('');
+  if (cur && (cur === '__todos__' || nomes.indexOf(cur) > -1)) sel.value = cur;
+
+  var alvo = sel.value;
+  var lista = alvo === '__todos__' ? nomes : [alvo];
+  var wrap = document.getElementById('ind-conteudo');
+
+  if (!lista.length){ wrap.innerHTML = '<div class="empty">Cadastre analistas para ver relatórios individuais.</div>'; return; }
+
+  var porAnalistaGeral = agrupar(regsPeriodo, 'Analista');
+  var rankingGeral = Object.keys(porAnalistaGeral).sort(function(a,b){ return porAnalistaGeral[b]-porAnalistaGeral[a]; });
+
+  var blocos = lista.map(function(nome){
+    var regs = regsPeriodo.filter(function(r){ return r.Analista === nome; });
+    var total = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+    if (!regs.length){
+      return '<div class="individual-card"><h4>'+escHtml(nome)+'</h4><div class="tot">Nenhum processo neste período.</div></div>';
+    }
+    var posicao = rankingGeral.indexOf(nome) + 1;
+    var porTipo = {};
+    regs.forEach(function(r){ porTipo[r.TipoProcesso] = (porTipo[r.TipoProcesso]||0) + r.Quantidade; });
+    var porData = {};
+    regs.forEach(function(r){ porData[r.Data] = (porData[r.Data]||0) + r.Quantidade; });
+
+    var tiposHtml = Object.keys(porTipo).sort(function(a,b){ return porTipo[b]-porTipo[a]; }).map(function(t){
+      var pct = Math.round((porTipo[t] / total) * 100);
+      return '<tr><td>'+escHtml(t)+'</td><td class="num">'+porTipo[t]+'</td><td class="num">'+
+        '<div class="mini-pct-wrap"><div class="mini-pct-bar"><div class="mini-pct-fill" style="width:'+pct+'%;"></div></div><span class="mini-pct-num">'+pct+'%</span></div>' +
+        '</td></tr>';
+    }).join('');
+    var datasHtml = Object.keys(porData).sort().map(function(d){
+      return '<tr><td>'+fmtBR(d)+'</td><td class="num">'+porData[d]+'</td></tr>';
+    }).join('');
+
+    return '<div class="individual-card">' +
+      '<h4>'+medalhaPosicao(posicao)+' '+escHtml(nome)+'</h4>' +
+      '<div class="tot">Total no período: <b>'+total+'</b> processo(s) em '+regs.length+' lançamento(s)</div>' +
+      '<div class="narrativa">'+gerarNarrativaAnalista(nome, regs, regsPeriodo)+'</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Tipo</th><th class="num">Qtd.</th><th class="num">% do analista</th></tr></thead><tbody>'+tiposHtml+'</tbody></table></div>' +
+      '<div class="table-wrap" style="margin-top:8px;"><table><thead><tr><th>Data</th><th class="num">Qtd.</th></tr></thead><tbody>'+datasHtml+'</tbody></table></div>' +
+      '<div class="toolbar">' +
+        '<button class="btn ghost small" data-csv-individual="'+escAttr(nome)+'">⬇ Baixar CSV</button>' +
+        '<button class="btn ghost small" data-print-individual="'+escAttr(nome)+'">🖨 Imprimir / Exportar PDF</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  wrap.innerHTML = blocos;
+  wrap.querySelectorAll('[data-csv-individual]').forEach(function(btn){
+    btn.addEventListener('click', function(){ baixarCsvIndividual(btn.dataset.csvIndividual, regsPeriodo); });
+  });
+  wrap.querySelectorAll('[data-print-individual]').forEach(function(btn){
+    btn.addEventListener('click', function(){ imprimirRelatorio('individual', btn.dataset.printIndividual, regsPeriodo); });
+  });
+}
+
+document.getElementById('ind-analista').addEventListener('change', function(){ renderRelatorios(); });
+
+// CSV
+function csvEscape(v){ v = String(v); if (/[;"\n]/.test(v)) v = '"'+v.replace(/"/g,'""')+'"'; return v; }
+function baixarCsv(nomeArquivo, linhas){
+  var conteudo = '\uFEFF' + linhas.map(function(linha){ return linha.map(csvEscape).join(';'); }).join('\n');
+  var blob = new Blob([conteudo], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = nomeArquivo;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('btn-csv-geral').addEventListener('click', function(){
+  var p = periodoAtual();
+  var regs = filtrarPorPeriodo(p.inicio, p.fim);
+  var analistas = uniq(regs.map(function(r){ return r.Analista; })).sort();
+  var tipos = uniq(regs.map(function(r){ return r.TipoProcesso; })).sort();
+  var matriz = {}; analistas.forEach(function(a){ matriz[a] = {}; tipos.forEach(function(t){ matriz[a][t]=0; }); });
+  regs.forEach(function(r){ matriz[r.Analista][r.TipoProcesso] += r.Quantidade; });
+  var linhas = [['Analista'].concat(tipos, ['Total'])];
+  analistas.forEach(function(a){
+    var total = 0; var linha = [a];
+    tipos.forEach(function(t){ total += matriz[a][t]; linha.push(matriz[a][t]); });
+    linha.push(total); linhas.push(linha);
+  });
+  baixarCsv('relatorio-geral-'+p.inicio+'_a_'+p.fim+'.csv', linhas);
+});
+
+function baixarCsvIndividual(nome, regsPeriodo){
+  var regs = regsPeriodo.filter(function(r){ return r.Analista === nome; });
+  var linhas = [['Data','Tipo de processo','Quantidade']];
+  regs.sort(function(a,b){ return a.Data.localeCompare(b.Data); }).forEach(function(r){
+    linhas.push([fmtBR(r.Data), r.TipoProcesso, r.Quantidade]);
+  });
+  var total = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  linhas.push(['','Total', total]);
+  var p = periodoAtual();
+  baixarCsv('relatorio-'+nome.replace(/\s+/g,'_')+'-'+p.inicio+'_a_'+p.fim+'.csv', linhas);
+}
+
+function construirHtmlTabelaResumida(regs){
+  var linhas = linhasResumidas(regs);
+  if (!linhas.length) return '<p>Nenhum processo registrado neste período.</p>';
+  var totalGeral = linhas.reduce(function(s, l){ return s + l.qtd; }, 0);
+  return '<table><thead><tr><th>Operador</th><th>Tipo de processo</th><th class="num">Quantidade</th></tr></thead><tbody>'
+    + construirLinhasResumidasHtml(linhas) + '<tr class="tot"><td colspan="2"><b>Total</b></td><td class="num"><b>'+totalGeral+'</b></td></tr></tbody></table>';
+}
+
+function imprimirRelatorioResumido(){
+  var p = periodoAtual();
+  var regs = filtrarPorPeriodo(p.inicio, p.fim);
+  var area = document.getElementById('print-area');
+  var html = construirCapaImpressao('Relatório resumido — operador, tipo e quantidade', p.label);
+  html += '<div class="print-section">' +
+    '<h2>Operador, tipo de processo e quantidade<span class="tot-chip">'+regs.reduce(function(s,r){return s+r.Quantidade;},0)+' no total</span></h2>' +
+    construirHtmlTabelaResumida(regs) +
+  '</div>';
+  html += rodapeImpressao();
+  area.innerHTML = html;
+  window.print();
+}
+document.getElementById('btn-print-resumido').addEventListener('click', imprimirRelatorioResumido);
+
+document.getElementById('btn-csv-resumido').addEventListener('click', function(){
+  var p = periodoAtual();
+  var regs = filtrarPorPeriodo(p.inicio, p.fim);
+  var linhas = [['Operador','Tipo de processo','Quantidade']];
+  linhasResumidas(regs).forEach(function(l){ linhas.push([l.operador, l.tipo, l.qtd]); });
+  linhas.push(['','Total', regs.reduce(function(s,r){ return s + r.Quantidade; }, 0)]);
+  baixarCsv('relatorio-resumido-'+p.inicio+'_a_'+p.fim+'.csv', linhas);
+});
+
+// ---------------------------------------------------------------------
+// Impressão / Exportação em PDF (usa o diálogo de impressão do navegador —
+// nele é possível escolher "Salvar como PDF" para depois enviar por e-mail)
+// ---------------------------------------------------------------------
+function construirCapaImpressao(subtitulo, periodoLabel){
+  var geradoEm = new Date();
+  var quemGerou = SESSAO ? (SESSAO.usuario + ' · ' + rotuloNivel(SESSAO.nivel)) : '—';
+  return '<div class="print-cover">' +
+    '<div class="print-cover-left">' +
+      '<div class="seal">R</div>' +
+      '<h1>Relatório de Processos</h1>' +
+      '<p class="sub">'+escHtml(subtitulo)+'</p>' +
+    '</div>' +
+    '<div class="print-cover-right">' +
+      '<span class="tag">Período</span><br>' +
+      '<b>'+escHtml(periodoLabel)+'</b><br><br>' +
+      'Gerado em '+fmtBR(isoDate(geradoEm))+' às '+pad(geradoEm.getHours())+':'+pad(geradoEm.getMinutes())+'<br>' +
+      'Por '+escHtml(quemGerou) +
+    '</div>' +
+  '</div>';
+}
+
+function construirCardsResumo(regs){
+  var total = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var analistas = uniq(regs.map(function(r){ return r.Analista; }));
+  var tipos = uniq(regs.map(function(r){ return r.TipoProcesso; }));
+  return '<div class="print-resumo-grid">' +
+    '<div class="print-resumo-card"><div class="v">'+total+'</div><div class="l">Total de processos</div></div>' +
+    '<div class="print-resumo-card"><div class="v">'+regs.length+'</div><div class="l">Registros lançados</div></div>' +
+    '<div class="print-resumo-card"><div class="v">'+analistas.length+'</div><div class="l">Analistas envolvidos</div></div>' +
+    '<div class="print-resumo-card"><div class="v">'+tipos.length+'</div><div class="l">Tipos envolvidos</div></div>' +
+  '</div>';
+}
+
+// Mesma ideia, mas para o relatório executivo de UM analista só — troca
+// "Analistas envolvidos" (sempre seria 1, informação inútil) por "Dias
+// com lançamento", mais relevante pra avaliar a produção individual.
+function construirCardsResumoIndividual(regsAnalista){
+  var total = regsAnalista.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var tipos = uniq(regsAnalista.map(function(r){ return r.TipoProcesso; }));
+  var dias = uniq(regsAnalista.map(function(r){ return r.Data; }));
+  return '<div class="print-resumo-grid">' +
+    '<div class="print-resumo-card"><div class="v">'+total+'</div><div class="l">Total de processos</div></div>' +
+    '<div class="print-resumo-card"><div class="v">'+regsAnalista.length+'</div><div class="l">Registros lançados</div></div>' +
+    '<div class="print-resumo-card"><div class="v">'+tipos.length+'</div><div class="l">Tipos de processo</div></div>' +
+    '<div class="print-resumo-card"><div class="v">'+dias.length+'</div><div class="l">Dias com lançamento</div></div>' +
+  '</div>';
+}
+
+function gerarTextoInsight(regs, periodoLabel, totalAnterior){
+  if (!regs.length){
+    return 'Nenhum processo foi registrado no período de <b>'+escHtml(periodoLabel)+'</b>.';
+  }
+  var total = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var porAnalista = agrupar(regs, 'Analista');
+  var porTipo = agrupar(regs, 'TipoProcesso');
+  var analistasOrd = Object.keys(porAnalista).sort(function(a,b){ return porAnalista[b]-porAnalista[a]; });
+  var tiposOrd = Object.keys(porTipo).sort(function(a,b){ return porTipo[b]-porTipo[a]; });
+  var topAnalista = analistasOrd[0];
+  var topTipo = tiposOrd[0];
+  var pctTopAnalista = Math.round((porAnalista[topAnalista] / total) * 100);
+  var pctTopTipo = Math.round((porTipo[topTipo] / total) * 100);
+  var media = analistasOrd.length ? Math.round(total / analistasOrd.length) : 0;
+
+  var fraseComparativo = '';
+  if (typeof totalAnterior === 'number'){
+    if (!totalAnterior){
+      fraseComparativo = ' Não houve registros no período anterior equivalente para comparação.';
+    } else {
+      var r = calcVariacao(total, totalAnterior);
+      if (r.tipo === 'up' && r.multiplicador) fraseComparativo = ' Isso representa <b class="up">'+r.texto+'</b> o volume do período anterior (que teve '+totalAnterior+' processo(s)).';
+      else if (r.tipo === 'up') fraseComparativo = ' Isso representa um crescimento de <b class="up">'+r.texto+'</b> frente ao período anterior (que teve '+totalAnterior+' processo(s)).';
+      else if (r.tipo === 'down') fraseComparativo = ' Isso representa uma queda de <b class="down">'+r.texto+'</b> frente ao período anterior (que teve '+totalAnterior+' processo(s)).';
+      else fraseComparativo = ' O volume ficou estável em relação ao período anterior (também '+totalAnterior+' processo(s)).';
+    }
+  }
+
+  return 'No período de <b>'+escHtml(periodoLabel)+'</b>, foram registrados <b>'+total+' processos</b> em <b>'+regs.length+' lançamento(s)</b>, envolvendo <b>'+analistasOrd.length+' analista(s)</b>.'+fraseComparativo+' ' +
+    'O destaque do período é <b>'+escHtml(topAnalista)+'</b>, responsável por <b>'+porAnalista[topAnalista]+' processos</b> ('+pctTopAnalista+'% do total) — uma média de <b>'+media+' processos por analista</b> no período. ' +
+    'O tipo de processo mais frequente foi <b>'+escHtml(topTipo)+'</b>, com <b>'+porTipo[topTipo]+' ocorrências</b> ('+pctTopTipo+'% do total).';
+}
+
+function construirInsight(regs, periodoLabel){
+  return '<div class="print-insight">📌 <b>Destaques do período:</b> '+gerarTextoInsight(regs, periodoLabel)+'</div>';
+}
+
+
+function construirRankingBarras(pares){
+  // pares: [[nome, valor], ...] já ordenado do maior para o menor
+  if (!pares.length) return '<p style="font-size:11px; color:#8a97a4;">Sem dados para exibir.</p>';
+  var max = pares[0][1] || 1;
+  return '<div class="print-rank">' + pares.map(function(p, i){
+    var pct = Math.max(6, Math.round((p[1] / max) * 100));
+    return '<div class="print-rank-row">' +
+      '<div class="print-rank-pos'+(i===0?' top1':'')+'">'+(i+1)+'</div>' +
+      '<div class="print-rank-name" title="'+escAttr(p[0])+'">'+escHtml(p[0])+'</div>' +
+      '<div class="print-rank-bar-wrap"><div class="print-rank-bar" style="width:'+pct+'%;"></div></div>' +
+      '<div class="print-rank-val">'+p[1]+'</div>' +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function paresOrdenados(regs, campo){
+  var grupos = agrupar(regs, campo);
+  return Object.keys(grupos).sort(function(a,b){ return grupos[b]-grupos[a]; }).map(function(k){ return [k, grupos[k]]; });
+}
+
+function construirHtmlTabelaGeral(regs){
+  var analistas = uniq(regs.map(function(r){ return r.Analista; })).sort();
+  var tipos = uniq(regs.map(function(r){ return r.TipoProcesso; })).sort();
+  if (!regs.length) return '<p>Nenhum processo registrado neste período.</p>';
+  var matriz = {}; analistas.forEach(function(a){ matriz[a] = {}; tipos.forEach(function(t){ matriz[a][t]=0; }); });
+  regs.forEach(function(r){ matriz[r.Analista][r.TipoProcesso] += r.Quantidade; });
+  var totalPorTipo = {}; tipos.forEach(function(t){ totalPorTipo[t]=0; });
+  var totalGeralPeriodo = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var totalGeral = 0;
+  var html = '<table><thead><tr><th>Analista</th>';
+  tipos.forEach(function(t){ html += '<th class="num">'+escHtml(t)+'</th>'; });
+  html += '<th class="num">Total</th><th class="num">%</th></tr></thead><tbody>';
+  var linhas = analistas.map(function(a){
+    var totalLinha = 0;
+    tipos.forEach(function(t){ totalLinha += matriz[a][t]; });
+    return { analista: a, total: totalLinha };
+  }).sort(function(x,y){ return y.total - x.total; });
+  linhas.forEach(function(linha){
+    var a = linha.analista;
+    html += '<tr><td>'+escHtml(a)+'</td>';
+    tipos.forEach(function(t){ var v = matriz[a][t]; totalPorTipo[t] += v; html += '<td class="num">'+(v||'—')+'</td>'; });
+    totalGeral += linha.total;
+    var pct = totalGeralPeriodo ? Math.round((linha.total / totalGeralPeriodo) * 100) : 0;
+    html += '<td class="num"><b>'+linha.total+'</b></td><td class="num">'+pct+'%</td></tr>';
+  });
+  html += '<tr class="tot"><td><b>Total</b></td>';
+  tipos.forEach(function(t){ html += '<td class="num"><b>'+totalPorTipo[t]+'</b></td>'; });
+  html += '<td class="num"><b>'+totalGeral+'</b></td><td class="num"><b>100%</b></td></tr></tbody></table>';
+  return html;
+}
+
+function construirHtmlIndividual(nome, regsPeriodo){
+  var regs = regsPeriodo.filter(function(r){ return r.Analista === nome; });
+  var total = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  if (!regs.length) return '<div class="print-individual"><h3>'+escHtml(nome)+'</h3><p style="font-size:11px; color:#8a97a4;">Nenhum processo neste período.</p></div>';
+  var porTipo = {}; regs.forEach(function(r){ porTipo[r.TipoProcesso] = (porTipo[r.TipoProcesso]||0) + r.Quantidade; });
+  var porData = {}; regs.forEach(function(r){ porData[r.Data] = (porData[r.Data]||0) + r.Quantidade; });
+  var tiposHtml = Object.keys(porTipo).sort(function(a,b){ return porTipo[b]-porTipo[a]; }).map(function(t){ return '<tr><td>'+escHtml(t)+'</td><td class="num">'+porTipo[t]+'</td></tr>'; }).join('');
+  var datasHtml = Object.keys(porData).sort().map(function(d){ return '<tr><td>'+fmtBR(d)+'</td><td class="num">'+porData[d]+'</td></tr>'; }).join('');
+  return '<div class="print-individual">' +
+    '<h3>'+escHtml(nome)+' <span class="tot-chip" style="font-size:10px;">total: '+total+'</span></h3>' +
+    '<div class="tot">'+regs.length+' lançamento(s) no período</div>' +
+    '<p style="font-size:10.5px; color:#4a4a4a; line-height:1.5; margin:4px 0 8px;">'+gerarNarrativaAnalista(nome, regs, regsPeriodo)+'</p>' +
+    '<div class="cols">' +
+      '<div><table><thead><tr><th>Tipo de processo</th><th class="num">Qtd.</th></tr></thead><tbody>'+tiposHtml+'</tbody></table></div>' +
+      '<div><table><thead><tr><th>Data</th><th class="num">Qtd.</th></tr></thead><tbody>'+datasHtml+'</tbody></table></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function construirAnaliseTiposPrint(regs){
+  if (!regs.length) return '';
+  var totalGeral = regs.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+  var porTipo = agrupar(regs, 'TipoProcesso');
+  var tiposOrd = Object.keys(porTipo).sort(function(a,b){ return porTipo[b]-porTipo[a]; });
+  return tiposOrd.map(function(tipo){
+    var regsDoTipo = regs.filter(function(r){ return r.TipoProcesso === tipo; });
+    var analise = gerarAnaliseTipoTexto(tipo, regsDoTipo, totalGeral);
+    return '<div class="print-tipo-row">' +
+      '<div class="head"><span>'+escHtml(tipo)+'</span><span class="chip">'+analise.total+' ('+analise.pctDoGeral+'%)</span></div>' +
+      '<p>'+analise.html+'</p>' +
+    '</div>';
+  }).join('');
+}
+
+function rodapeImpressao(){
+  return '<div class="print-footer-note">Documento gerado automaticamente pelo Sistema de Relatório de Processos — uso interno.<br>Os dados refletem o que estava sincronizado com o Google Sheets no momento da geração.</div>';
+}
+
+function imprimirRelatorio(modo, nomeOuTodos, regsPeriodo){
+  var p = periodoAtual();
+  var area = document.getElementById('print-area');
+  var subtitulo = modo === 'geral' ? 'Relatório geral — analista × tipo de processo' : ('Relatório individual — ' + (nomeOuTodos === '__todos__' ? 'todos os analistas' : nomeOuTodos));
+
+  var html = construirCapaImpressao(subtitulo, p.label);
+  html += construirCardsResumo(regsPeriodo);
+  html += construirInsight(regsPeriodo, p.label);
+
+  if (modo === 'geral'){
+    html += '<div class="print-section"><h2>Relatório geral (analista × tipo)<span class="tot-chip">'+regsPeriodo.reduce(function(s,r){return s+r.Quantidade;},0)+' no total</span></h2>'+construirHtmlTabelaGeral(regsPeriodo)+'</div>';
+  } else {
+    var nomes = nomeOuTodos === '__todos__'
+      ? DB.analistas.slice().sort(function(a,b){ return a.Nome.localeCompare(b.Nome); }).map(function(a){ return a.Nome; })
+      : [nomeOuTodos];
+    var blocosInd = nomes.map(function(nome){ return construirHtmlIndividual(nome, regsPeriodo); }).join('');
+    html += '<div class="print-section"><h2>Detalhamento por analista</h2>' +
+      (nomes.length > 1 ? ('<div class="print-individual-grid">'+blocosInd+'</div>') : blocosInd) +
+    '</div>';
+  }
+
+  html += rodapeImpressao();
+  area.innerHTML = html;
+  window.print();
+}
+
+document.getElementById('btn-print-geral').addEventListener('click', function(){
+  var p = periodoAtual();
+  var regs = filtrarPorPeriodo(p.inicio, p.fim);
+  imprimirRelatorio('geral', null, regs);
+});
+
+// Relatório executivo completo: capa + resumo + destaques + rankings
+// visuais + tabela geral + detalhamento por analista, tudo em um único
+// documento pronto para apresentar ou exportar em PDF.
+// Quando o filtro "Relatório individual por analista" está apontando
+// para UM analista específico (não "Todos"), o relatório executivo
+// segue esse recorte: não faz sentido mostrar um ranking comparando
+// todo mundo dentro de um relatório que já é sobre uma pessoa só —
+// então as seções de comparação de time saem, e entram seções mais
+// detalhadas sobre aquele analista específico.
+function imprimirRelatorioExecutivo(){
+  var p = periodoAtual();
+  var regs = filtrarPorPeriodo(p.inicio, p.fim);
+  var area = document.getElementById('print-area');
+
+  var selAlvo = document.getElementById('ind-analista').value;
+  var individual = !!selAlvo && selAlvo !== '__todos__';
+
+  var html = individual
+    ? construirCapaImpressao('Relatório executivo — ' + selAlvo, p.label)
+    : construirCapaImpressao('Relatório executivo completo', p.label);
+
+  if (individual){
+    var regsAnalista = regs.filter(function(r){ return r.Analista === selAlvo; });
+
+    html += construirCardsResumoIndividual(regsAnalista);
+    html += regsAnalista.length
+      ? '<div class="print-insight">📌 <b>Destaques do período:</b> '+gerarNarrativaAnalista(selAlvo, regsAnalista, regs)+'</div>'
+      : '<div class="print-insight">Nenhum processo registrado por '+escHtml(selAlvo)+' neste período.</div>';
+
+    html += '<div class="print-section">' +
+      '<h2>Processos por tipo — '+escHtml(selAlvo)+'</h2>' +
+      construirRankingBarras(paresOrdenados(regsAnalista, 'TipoProcesso')) +
+    '</div>';
+
+    html += '<div class="print-section">' +
+      '<h2>Detalhamento completo</h2>' +
+      construirHtmlIndividual(selAlvo, regs) +
+    '</div>';
+  } else {
+    html += construirCardsResumo(regs);
+    html += construirInsight(regs, p.label);
+
+    html += '<div class="print-cols-2">' +
+      '<div class="print-section">' +
+        '<h2>Ranking de analistas</h2>' +
+        construirRankingBarras(paresOrdenados(regs, 'Analista')) +
+      '</div>' +
+      '<div class="print-section">' +
+        '<h2>Ranking por tipo</h2>' +
+        construirRankingBarras(paresOrdenados(regs, 'TipoProcesso')) +
+      '</div>' +
+    '</div>';
+
+    html += '<div class="print-section">' +
+      '<h2>Relatório geral (analista × tipo)<span class="tot-chip">'+regs.reduce(function(s,r){return s+r.Quantidade;},0)+' no total</span></h2>' +
+      construirHtmlTabelaGeral(regs) +
+    '</div>';
+
+    html += '<div class="print-section">' +
+      '<h2>Análise por tipo de processo</h2>' +
+      construirAnaliseTiposPrint(regs) +
+    '</div>';
+
+    var nomes = DB.analistas.slice().sort(function(a,b){ return a.Nome.localeCompare(b.Nome); }).map(function(a){ return a.Nome; });
+    if (nomes.length){
+      var blocosInd = nomes.map(function(nome){ return construirHtmlIndividual(nome, regs); }).join('');
+      html += '<div class="print-section"><h2>Detalhamento por analista</h2>' +
+        (nomes.length > 1 ? ('<div class="print-individual-grid">'+blocosInd+'</div>') : blocosInd) +
+      '</div>';
+    }
+  }
+
+  html += rodapeImpressao();
+  area.innerHTML = html;
+  window.print();
+}
+
+document.getElementById('btn-print-executivo').addEventListener('click', imprimirRelatorioExecutivo);
+
+// ---------------------------------------------------------------------
+// Dashboard
+// ---------------------------------------------------------------------
+document.getElementById('seg-dash').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-d]');
+  if (!btn) return;
+  document.querySelectorAll('#seg-dash button').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  STATE.dashModo = btn.dataset.d;
+  STATE.dashRef = new Date();
+  document.getElementById('dash-diario').style.display = STATE.dashModo === 'diario' ? '' : 'none';
+  document.getElementById('dash-mensal').style.display = STATE.dashModo === 'diario' ? 'none' : '';
+  renderPeriodoControlesDash();
+  renderDashboard();
+});
+document.getElementById('dd-date').addEventListener('change', function(){ STATE.dashDia = this.value; renderDashboard(); });
+
+document.getElementById('dm-periodo-prev').addEventListener('click', function(){ moverPeriodoDash(-1); });
+document.getElementById('dm-periodo-next').addEventListener('click', function(){ moverPeriodoDash(1); });
+
+function moverPeriodoDash(dir){
+  if (STATE.dashModo === 'semanal') STATE.dashRef = addDays(STATE.dashRef, dir*7);
+  else if (STATE.dashModo === 'quinzenal') STATE.dashRef = moverQuinzena(STATE.dashRef, dir);
+  else if (STATE.dashModo === 'mensal') STATE.dashRef = addMonths(STATE.dashRef, dir);
+  else return;
+  renderPeriodoControlesDash();
+  renderDashboard();
+}
+
+// Espelha renderPeriodoControles(), só que para o painel do Dashboard —
+// esconde o navegador ‹ › e mostra os dois campos de data quando o
+// período for "A definir" (livre).
+function renderPeriodoControlesDash(){
+  var wrap = document.getElementById('dm-periodo-controles');
+  var navWrap = document.getElementById('dm-periodo-nav-wrap');
+  if (!wrap || !navWrap) return;
+  if (STATE.dashModo === 'livre'){
+    navWrap.style.display = 'none';
+    wrap.innerHTML =
+      '<div class="row">' +
+        '<div><label>De</label><input type="date" id="dm-livre-inicio" value="'+(STATE.dashLivreInicio || isoDate(new Date()))+'"></div>' +
+        '<div><label>Até</label><input type="date" id="dm-livre-fim" value="'+(STATE.dashLivreFim || isoDate(new Date()))+'"></div>' +
+      '</div>';
+    document.getElementById('dm-livre-inicio').addEventListener('change', function(){ STATE.dashLivreInicio = this.value; renderDashboard(); });
+    document.getElementById('dm-livre-fim').addEventListener('change', function(){ STATE.dashLivreFim = this.value; renderDashboard(); });
+  } else {
+    navWrap.style.display = STATE.dashModo === 'diario' ? 'none' : 'flex';
+    wrap.innerHTML = '';
+  }
+  if (STATE.dashModo !== 'diario'){
+    document.getElementById('dm-periodo-label').textContent = periodoAtualDash().label;
+  }
+}
+
+document.getElementById('seg-dash-visao').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-v]');
+  if (!btn) return;
+  document.querySelectorAll('#seg-dash-visao button').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  STATE.dashVisao = btn.dataset.v;
+  document.getElementById('dash-visao-analista').style.display = STATE.dashVisao === 'individual' ? '' : 'none';
+  renderDashboard();
+});
+document.getElementById('dash-analista').addEventListener('change', function(){ STATE.dashAnalista = this.value; renderDashboard(); });
+
+function cores(n){
+  var paleta = ['#234C6A','#C98A2E','#2F7D5D','#B23A48','#6B5CA5','#3E8FB0','#A65D2E','#5C6B7A','#8A9BAA','#D3A24A'];
+  var out = []; for (var i=0;i<n;i++) out.push(paleta[i % paleta.length]); return out;
+}
+
+function interpolarCor(hex1, hex2, t){
+  function h2r(h){ h = h.replace('#',''); return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)]; }
+  var c1 = h2r(hex1), c2 = h2r(hex2);
+  var r = Math.round(c1[0]+(c2[0]-c1[0])*t), g = Math.round(c1[1]+(c2[1]-c1[1])*t), b = Math.round(c1[2]+(c2[2]-c1[2])*t);
+  return 'rgb('+r+','+g+','+b+')';
+}
+
+// Paleta viva usada para diferenciar categorias (tipos de processo,
+// analistas) nos gráficos de coluna e pizza. Cada nome sempre "cai" na
+// mesma cor (hash do texto), então o mesmo tipo de processo aparece com a
+// mesma cor no gráfico diário e no mensal — fica mais fácil de reconhecer
+// de relance.
+var PALETA_VIVA = ['#2F7D5D','#C98A2E','#234C6A','#B23A48','#6B5CA5','#3E8FB0','#D3A24A','#4E8B3D','#A65D2E','#1F8A8C','#8B4B9E','#C25B2E'];
+function hashTexto(s){
+  var h = 0; s = String(s);
+  for (var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; }
+  return Math.abs(h);
+}
+function corPorNome(nome){
+  return PALETA_VIVA[hashTexto(nome) % PALETA_VIVA.length];
+}
+// Igual a corPorNome, mas garante que, dentro da MESMA lista (mesmo
+// gráfico), duas categorias nunca fiquem com a cor igual — se o hash bater
+// numa cor já usada, avança pra próxima disponível da paleta.
+function coresParaLista(labels){
+  var usados = {};
+  return labels.map(function(l){
+    var idx = hashTexto(l) % PALETA_VIVA.length;
+    var tentativas = 0;
+    while (usados[idx] && tentativas < PALETA_VIVA.length){
+      idx = (idx + 1) % PALETA_VIVA.length;
+      tentativas++;
+    }
+    usados[idx] = true;
+    return PALETA_VIVA[idx];
+  });
+}
+// Iniciais do nome do analista (1 ou 2 letras) para o miolo do anel do
+// ranking do dia — ex.: "Maria Souza" -> "MS", "Ana" -> "AN".
+function iniciaisNome(nome){
+  var partes = String(nome).trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return '';
+  if (partes.length === 1) return partes[0].substr(0, 2).toUpperCase();
+  return (partes[0].charAt(0) + partes[partes.length - 1].charAt(0)).toUpperCase();
+}
+
+// Ranking do dia com anel de progresso animado (% em relação ao líder do
+// dia) + barrinha de participação, cor por analista igual à do gráfico
+// "chart-dd-analista" logo acima (mesma paleta = mesmo analista = mesma
+// cor em todo o painel), e rótulo "processo(s)" pra deixar claro o que o
+// número representa. Cada linha já vem com um "leque" (painel) escondido
+// logo abaixo, com o detalhamento por tipo de processo daquele analista
+// naquele dia — abre/fecha ali mesmo, sem modal, ao clicar no nome.
+function montarRankingDiaFx(labels, porMap, destaqueNome, regsDiaTeam){
+  if (!labels.length) return '<div class="empty">Sem processos nesta data.</div>';
+  var max = labels.reduce(function(m, l){ return Math.max(m, porMap[l] || 0); }, 1);
+  var corLista = coresParaLista(labels);
+  var r = 15.5, circ = 2 * Math.PI * r;
+  var linhas = labels.map(function(a, i){
+    var v = porMap[a] || 0;
+    var pct = Math.max(v / max, 0.06);
+    var offset = (circ * (1 - pct)).toFixed(2);
+    var cor = corLista[i];
+    var topClasse = i === 0 ? ' top1' : (i === 1 ? ' top2' : (i === 2 ? ' top3' : ''));
+    var destaque = destaqueNome && a === destaqueNome;
+    var rotulo = v === 1 ? 'processo' : 'processos';
+    var detailId = 'dd-rank-leque-' + i;
+
+    var regsA = (regsDiaTeam || []).filter(function(reg){ return reg.Analista === a; });
+    var porTipoA = {};
+    regsA.forEach(function(reg){ porTipoA[reg.TipoProcesso] = (porTipoA[reg.TipoProcesso] || 0) + reg.Quantidade; });
+    var tiposA = Object.keys(porTipoA).sort(function(t1, t2){ return porTipoA[t2] - porTipoA[t1]; });
+    var itensLeque = tiposA.map(function(t, j){
+      var qt = porTipoA[t];
+      var rotuloT = qt === 1 ? 'processo' : 'processos';
+      return '<div class="rank2-leque-item" style="--j:' + j + '"><span class="rank2-leque-tipo">' + escHtml(t) + '</span><span class="rank2-leque-qtd">' + qt + ' ' + rotuloT + '</span></div>';
+    }).join('');
+
+    return '<div class="rank2' + topClasse + (destaque ? ' rank2-destaque' : '') + '" style="--i:' + i + '" data-analista="' + escAttr(a) + '" data-leque="' + detailId + '" title="Ver processos de ' + escAttr(a) + '">'
+      + '<div class="rank2-pos">' + (i + 1) + '</div>'
+      + '<div class="rank2-ring-wrap">'
+        + '<svg class="rank2-ring" viewBox="0 0 36 36">'
+          + '<circle class="rank2-ring-bg" cx="18" cy="18" r="' + r + '"></circle>'
+          + '<circle class="rank2-ring-fg" cx="18" cy="18" r="' + r + '" style="stroke:' + cor + '; stroke-dasharray:' + circ.toFixed(2) + '; stroke-dashoffset:' + circ.toFixed(2) + ';" data-offset="' + offset + '"></circle>'
+        + '</svg>'
+        + '<div class="rank2-initial" style="color:' + cor + ';">' + iniciaisNome(a) + '</div>'
+      + '</div>'
+      + '<div class="rank2-info">'
+        + '<div class="rank2-name">' + escHtml(a) + '</div>'
+        + '<div class="rank2-bar-wrap"><div class="rank2-bar-fill" style="background:' + cor + ';" data-target-width="' + (pct * 100).toFixed(1) + '%"></div></div>'
+      + '</div>'
+      + '<div class="rank2-qty"><span class="rank2-qty-num">' + v + '</span><span class="rank2-qty-label">' + rotulo + '</span></div>'
+      + '<div class="rank2-chevron">⌄</div>'
+    + '</div>'
+    + '<div class="rank2-leque" id="' + detailId + '"><div class="rank2-leque-inner">' + (itensLeque || '<div class="rank2-leque-vazio">Sem detalhamento.</div>') + '</div></div>';
+  }).join('');
+  return '<div class="rank2-list">' + linhas + '</div>';
+}
+
+// Dispara a animação do anel (stroke-dashoffset) e da barrinha (width) do
+// ranking do dia — mesmo truque usado no gráfico de linha: define o
+// estado final só depois de um pequeno atraso, pra garantir que o
+// navegador já pintou o estado inicial (0%) antes de animar até o alvo.
+function animarRanking2(container){
+  if (!container) return;
+  var aneis = container.querySelectorAll('.rank2-ring-fg');
+  var barras = container.querySelectorAll('.rank2-bar-fill');
+  container.getBoundingClientRect();
+  setTimeout(function(){
+    aneis.forEach(function(c){ c.style.strokeDashoffset = c.getAttribute('data-offset'); });
+    barras.forEach(function(b){ b.style.width = b.getAttribute('data-target-width'); });
+  }, 40);
+}
+
+function corClara(hex, t){
+  return interpolarCor(hex, '#FFFFFF', t == null ? .55 : t);
+}
+
+// ---------------------------------------------------------------------
+// Motor de gráficos 100% HTML/CSS/SVG (sem dependências externas).
+// Substitui o antigo uso do Chart.js — funciona em qualquer rede, mesmo
+// com bloqueio de CDNs/redes corporativas, porque nada é baixado da
+// internet: os gráficos são desenhados diretamente pelo navegador.
+// ---------------------------------------------------------------------
+
+// Escolhe um "topo" e um "passo" arredondados para o eixo Y (ex.: 0, 3, 6,
+// 9... até 21), do jeito que qualquer ferramenta de gráfico faz, em vez de
+// usar o valor máximo cru como teto.
+function escalaEixoY(max){
+  if (!max || max <= 0) return { topo: 5, passo: 1 };
+  var passosBase = [1, 2, 2.5, 5, 10];
+  var mag = Math.pow(10, Math.floor(Math.log10(max)));
+  var passo = passosBase[passosBase.length - 1] * mag;
+  for (var i = 0; i < passosBase.length; i++){
+    var cand = passosBase[i] * mag;
+    if (Math.ceil(max / cand) <= 7){ passo = cand; break; }
+  }
+  var topo = Math.ceil(max / passo) * passo;
+  return { topo: topo, passo: passo };
+}
+
+// Retângulo com cantos arredondados só em cima (a coluna "nasce" reta da
+// linha de base, como num gráfico de verdade).
+function retTopoArredondado(x, y, w, h, r){
+  if (h <= 0) return '';
+  r = Math.max(Math.min(r, w / 2, h), 0);
+  return 'M' + x + ',' + (y + h)
+    + ' L' + x + ',' + (y + r)
+    + ' Q' + x + ',' + y + ' ' + (x + r) + ',' + y
+    + ' L' + (x + w - r) + ',' + y
+    + ' Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r)
+    + ' L' + (x + w) + ',' + (y + h)
+    + ' Z';
+}
+
+// Gráfico de colunas lado a lado, com grade e eixo Y (como num gráfico de
+// planilha de verdade), cores sólidas e vivas — uma por categoria —, valor
+// e porcentagem escritos em cima de cada coluna, e legenda no topo (para
+// tipos de processo) ou rótulo embaixo de cada coluna (para analistas) —
+// a legenda também sempre mostra a quantidade e o percentual em texto.
+function svgBarChart(labels, valores, corLista, opts){
+  opts = opts || {};
+  if (!labels.length || !valores.some(function(v){ return v > 0; })){
+    return '<div class="chart-empty">Sem dados.</div>';
+  }
+  var total = valores.reduce(function(s, v){ return s + (v || 0); }, 0) || 1;
+  var maxV = Math.max.apply(null, valores);
+  var eixo = escalaEixoY(maxV);
+  if (maxV >= eixo.topo) eixo.topo += eixo.passo; // garante espaço acima da maior coluna p/ o rótulo
+  var mostrarRotulos = !!opts.rotulos;
+  var mostrarLegenda = !!opts.legenda;
+
+  var W = 600, H = 200;
+  var margL = 26, margR = 6, margT = 28;
+  var margB = mostrarRotulos ? 32 : 14;
+  var areaW = W - margL - margR;
+  var areaH = H - margT - margB;
+  var n = labels.length;
+  var slot = areaW / n;
+  var barW = Math.max(Math.min(slot * 0.66, 60), 6);
+
+  var grid = '';
+  var nLinhas = Math.round(eixo.topo / eixo.passo);
+  for (var g = 0; g <= nLinhas; g++){
+    var val = g * eixo.passo;
+    var y = margT + areaH - (val / eixo.topo) * areaH;
+    grid += '<line class="grid-line" x1="' + margL + '" y1="' + y.toFixed(1) + '" x2="' + (W - margR) + '" y2="' + y.toFixed(1) + '"/>';
+    grid += '<text class="axis-label" x="' + (margL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + (Math.round(val * 100) / 100) + '</text>';
+  }
+
+  var barras = '', rotulos = '', valoresTxt = '';
+  labels.forEach(function(l, i){
+    var v = valores[i] || 0;
+    var pct = Math.round((v / total) * 100);
+    var cor = corLista[i % corLista.length];
+    var bh = (v / eixo.topo) * areaH;
+    var cx = margL + slot * i + slot / 2;
+    var bx = cx - barW / 2;
+    var by = margT + areaH - bh;
+    barras += '<path class="barra" style="animation-delay:' + (i * 45) + 'ms;" d="' + retTopoArredondado(bx, by, barW, bh, 4) + '" fill="' + cor + '"><title>' + escAttr(l) + ': ' + v + ' (' + pct + '%)</title></path>';
+    if (v > 0){
+      valoresTxt += '<text class="bar-val" style="animation-delay:' + (i * 45 + 250) + 'ms;" x="' + cx.toFixed(1) + '" y="' + (by - 15) + '" text-anchor="middle">' + v + '</text>'
+        + '<text class="bar-pct" style="animation-delay:' + (i * 45 + 250) + 'ms;" x="' + cx.toFixed(1) + '" y="' + (by - 4) + '" text-anchor="middle">' + pct + '%</text>';
+    }
+    if (mostrarRotulos){
+      var texto = l.length > 9 ? l.slice(0, 8) + '…' : l;
+      rotulos += '<text class="cat-label" x="' + cx.toFixed(1) + '" y="' + (H - margB + 13) + '" text-anchor="middle">' + escHtml(texto) + '</text>';
+    }
+  });
+
+  var eixoX = '<line class="axis-line" x1="' + margL + '" y1="' + (margT + areaH).toFixed(1) + '" x2="' + (W - margR) + '" y2="' + (margT + areaH).toFixed(1) + '"/>';
+
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" class="cbar-svg">'
+    + grid + barras + valoresTxt + eixoX + rotulos + '</svg>';
+
+  var legenda = '';
+  if (mostrarLegenda){
+    legenda = '<div class="cbar-legend">' + labels.map(function(l, i){
+      var v = valores[i] || 0;
+      var pct = Math.round((v / total) * 100);
+      var cor = corLista[i % corLista.length];
+      return '<div class="cbar-legend-item" style="background:' + corClara(cor, .84) + '; border-color:' + cor + ';">'
+        + '<span class="cbar-swatch" style="background:' + cor + ';"></span>'
+        + '<span class="cbar-leg-nome">' + escHtml(l) + '</span>'
+        + '<span class="cbar-leg-num" style="color:' + cor + ';">' + v + '</span>'
+        + '<span class="cbar-leg-pct">' + pct + '%</span>'
+        + '</div>';
+    }).join('') + '</div>';
+  }
+
+  return '<div class="cbar-chart">' + legenda + '<div class="cbar-svg-wrap">' + svg + '</div></div>';
+}
+
+function svgPieChart(labels, valores, corLista){
+  var total = valores.reduce(function(s, v){ return s + (v || 0); }, 0);
+  if (!labels.length || !total){
+    return '<div class="chart-empty">Sem dados.</div>';
+  }
+  var cx = 100, cy = 100, r = 92, ang = -90, fatias = '';
+  for (var i = 0; i < labels.length; i++){
+    var v = valores[i] || 0;
+    if (!v) continue;
+    var slice = (v / total) * 360;
+    var a0 = ang * Math.PI / 180, a1 = (ang + slice) * Math.PI / 180;
+    var x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+    var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    var large = slice > 180 ? 1 : 0;
+    var cor = corLista[i % corLista.length];
+    var d = (slice >= 359.99)
+      ? 'M' + cx + ',' + (cy - r) + ' A' + r + ',' + r + ' 0 1 1 ' + (cx - 0.01) + ',' + (cy - r) + ' Z'
+      : 'M' + cx + ',' + cy + ' L' + x0.toFixed(2) + ',' + y0.toFixed(2) + ' A' + r + ',' + r + ' 0 ' + large + ' 1 ' + x1.toFixed(2) + ',' + y1.toFixed(2) + ' Z';
+    fatias += '<path style="animation-delay:' + (i * 70) + 'ms;" d="' + d + '" fill="' + cor + '" stroke="#fff" stroke-width="2"><title>' + escAttr(labels[i]) + ': ' + v + '</title></path>';
+    ang += slice;
+  }
+  var legenda = labels.map(function(l, i){
+    var v = valores[i] || 0;
+    if (!v) return '';
+    var cor = corLista[i % corLista.length];
+    var pct = Math.round((v / total) * 100);
+    return '<div class="pie-leg-item"><span class="pie-dot" style="background:' + cor + ';"></span>' + escHtml(l) + '&nbsp;<b>' + v + '</b> (' + pct + '%)</div>';
+  }).join('');
+  return '<div class="pie-wrap">'
+    + '<svg viewBox="0 0 200 200" class="pie-svg">' + fatias + '<circle cx="100" cy="100" r="50" fill="#fff"/></svg>'
+    + '<div class="pie-legend">' + legenda + '</div>'
+    + '</div>';
+}
+
+function svgLineChart(labels, valores, corLinha, corArea){
+  if (!labels.length){
+    return '<div class="chart-empty">Sem dados.</div>';
+  }
+  var max = Math.max.apply(null, valores.concat([1]));
+  var W = 600, H = 190, padX = 6, padTop = 8, padBottom = 16;
+  var n = labels.length;
+  var stepX = n > 1 ? (W - 2 * padX) / (n - 1) : 0;
+  var pts = valores.map(function(v, i){
+    var x = padX + stepX * i;
+    var y = padTop + (H - padTop - padBottom) * (1 - (v / max));
+    return [x, y];
+  });
+  var lineD = pts.map(function(p, i){ return (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+  var areaD = lineD
+    + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + (H - padBottom)
+    + ' L' + pts[0][0].toFixed(1) + ',' + (H - padBottom) + ' Z';
+  var showEvery = Math.max(Math.ceil(n / 8), 1);
+  var pontos = '', textos = '';
+  pts.forEach(function(p, i){
+    pontos += '<circle class="pt" style="animation-delay:' + (i * 35) + 'ms;" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.4" fill="' + corLinha + '"><title>' + escAttr(labels[i]) + ': ' + valores[i] + '</title></circle>';
+    if (i % showEvery === 0 || i === n - 1){
+      textos += '<text x="' + p[0].toFixed(1) + '" y="' + (H - 3) + '" font-size="8.5" text-anchor="middle">' + escHtml(labels[i]) + '</text>';
+    }
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" class="line-svg">'
+    + '<path class="line-area" d="' + areaD + '" fill="' + corArea + '" stroke="none"/>'
+    + '<path class="line-path" d="' + lineD + '" fill="none" stroke="' + corLinha + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
+    + pontos + textos
+    + '</svg>';
+}
+
+// Mantém a mesma "assinatura" usada no restante do código (id do
+// container, tipo do gráfico, dados no formato { labels, datasets }),
+// só que agora desenhando tudo com HTML/CSS/SVG puro em vez de Chart.js.
+// Faz o traço do gráfico de linha "se desenhar" da esquerda para a
+// direita, em vez de simplesmente aparecer pronto — usa o comprimento
+// real do path (stroke-dasharray/offset), então funciona pra qualquer
+// tamanho de gráfico.
+function animarDesenhoLinha(container){
+  var path = container.querySelector('.line-path');
+  if (!path) return;
+  try {
+    var len = path.getTotalLength();
+    path.style.transition = 'none';
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+    path.getBoundingClientRect(); // força reflow antes de animar
+    path.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.3,.6,.25,1)';
+    path.style.strokeDashoffset = '0';
+  } catch (e) { /* navegador sem suporte a getTotalLength: ignora animação */ }
+}
+
+function montarChart(id, tipo, dados, opcoes){
+  var el = document.getElementById(id);
+  if (!el) return;
+  var labels = dados.labels || [];
+  var ds = (dados.datasets && dados.datasets[0]) || {};
+  var valores = (ds.data || []).map(function(v){ return Number(v) || 0; });
+  opcoes = opcoes || {};
+
+  if (tipo === 'pie'){
+    var coresPie = Array.isArray(ds.backgroundColor) ? ds.backgroundColor : cores(labels.length);
+    el.innerHTML = svgPieChart(labels, valores, coresPie);
+  } else if (tipo === 'line'){
+    el.innerHTML = svgLineChart(labels, valores, ds.borderColor || '#C98A2E', ds.backgroundColor || 'rgba(201,138,46,.18)');
+    animarDesenhoLinha(el);
+  } else {
+    var coresBar = Array.isArray(ds.backgroundColor) ? ds.backgroundColor : cores(labels.length);
+    el.innerHTML = svgBarChart(labels, valores, coresBar, opcoes);
+  }
+}
+
+// Gráfico ordenado do maior para o menor (o item mais alto/maior fatia é o
+// mais frequente); se "destaque" for informado, esse item fica em cor de
+// realce e os demais ficam neutros — usado para comparar 1 analista ao time.
+// O formato (coluna ou pizza) é escolhido pelo usuário por gráfico.
+// Todo gráfico de coluna ganha legenda colorida no topo com o nome
+// completo (tipo de processo OU analista) + quantidade + percentual —
+// assim não depende de caber o nome inteiro embaixo de uma coluna estreita.
+function montarBarRanking(id, labels, valores, destaque){
+  var modo = STATE.chartStyles[id] || 'bar';
+  var cores2 = destaque
+    ? labels.map(function(l){ return l === destaque ? '#C98A2E' : '#C7D5E0'; })
+    : coresParaLista(labels);
+  if (modo === 'pie'){
+    montarChart(id, 'pie', {
+      labels: labels,
+      datasets: [{ data: valores, backgroundColor: cores2 }]
+    });
+  } else {
+    montarChart(id, 'bar', {
+      labels: labels,
+      datasets: [{ data: valores, backgroundColor: cores2 }]
+    }, { legenda: true, rotulos: false });
+  }
+}
+
+document.querySelectorAll('.chart-toggle').forEach(function(grupo){
+  grupo.addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-style]');
+    if (!btn) return;
+    var chartId = grupo.dataset.chart;
+    grupo.querySelectorAll('button').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    STATE.chartStyles[chartId] = btn.dataset.style;
+    salvarEstilosGrafico();
+    if (chartId.indexOf('chart-rs-') === 0) renderRelatorios();
+    else renderDashboard();
+  });
+});
+
+// Guarda o recorte de dados do dashboard mais recente para que os cliques
+// nos cartões (Analistas ativos / Tipo mais frequente) abram o detalhe certo.
+var ULTIMO_DASH = { diaTeam: [], diaFoco: [], mesTeam: [], mesFoco: [], individual: false, analista: null, diaLabel: '', mesLabel: '' };
+
+function renderDashboard(){
+  document.getElementById('dd-date').value = STATE.dashDia;
+  renderPeriodoControlesDash();
+
+  var selDash = document.getElementById('dash-analista');
+  var nomesAnalistas = DB.analistas.slice().sort(function(a,b){ return a.Nome.localeCompare(b.Nome); }).map(function(a){ return a.Nome; });
+  var curDash = selDash.value;
+  selDash.innerHTML = nomesAnalistas.map(function(n){ return '<option value="'+escAttr(n)+'">'+escHtml(n)+'</option>'; }).join('') || '<option value="">— cadastre um analista —</option>';
+  if (curDash && nomesAnalistas.indexOf(curDash) > -1) selDash.value = curDash;
+  else if (nomesAnalistas.length) selDash.value = nomesAnalistas[0];
+  STATE.dashAnalista = selDash.value;
+
+  var individual = STATE.dashVisao === 'individual' && !!STATE.dashAnalista;
+
+  // ---- Diário ----
+  var regsDiaTeam = obterRegistrosEfetivos().filter(function(r){ return r.Data === STATE.dashDia; });
+  var regsDiaFoco = individual ? regsDiaTeam.filter(function(r){ return r.Analista === STATE.dashAnalista; }) : regsDiaTeam;
+  var totalDia = regsDiaFoco.reduce(function(s,r){ return s + r.Quantidade; }, 0);
+
+  animarNumero(document.getElementById('dd-total'), totalDia);
+  document.getElementById('dd-total-label').textContent = individual ? ('processos hoje — '+STATE.dashAnalista) : 'processos hoje';
+  document.getElementById('dd-data').textContent = fmtBR(STATE.dashDia);
+
+  var analistasAtivosDia = uniq(regsDiaTeam.map(function(r){ return r.Analista; })).sort();
+  animarNumero(document.getElementById('dd-analistas'), analistasAtivosDia.length, 500);
+  document.getElementById('dd-analistas-nomes').textContent = analistasAtivosDia.length ? analistasAtivosDia.join(', ') : 'nenhum processo neste dia';
+
+  // Selos de sequência/recorde + sparkline dos últimos 7 dias, sempre
+  // no mesmo recorte (time ou analista) que está em foco no momento.
+  var porDiaFiltradoFoco = totaisPorDiaFiltrado(individual ? STATE.dashAnalista : null);
+  var badgesEl = document.getElementById('dd-badges');
+  if (badgesEl) badgesEl.innerHTML = montarBadgesDiarios(totalDia, porDiaFiltradoFoco, STATE.dashDia);
+  var ultimos7 = [];
+  for (var k7 = 6; k7 >= 0; k7--){
+    var diaK = isoDate(addDays(parseISO(STATE.dashDia), -k7));
+    ultimos7.push(porDiaFiltradoFoco[diaK] || 0);
+  }
+  var sparkDiaEl = document.getElementById('dd-sparkline');
+  if (sparkDiaEl){ sparkDiaEl.innerHTML = svgSparkline(ultimos7); animarDesenhoLinha(sparkDiaEl); }
+
+  var porTipoDiaFoco = agrupar(regsDiaFoco, 'TipoProcesso');
+  var tiposOrdDiaFoco = Object.keys(porTipoDiaFoco).sort(function(a,b){ return porTipoDiaFoco[b]-porTipoDiaFoco[a]; });
+  document.getElementById('dd-tipo-top').textContent = tiposOrdDiaFoco[0] || '—';
+  montarBarRanking('chart-dd-tipo', tiposOrdDiaFoco, tiposOrdDiaFoco.map(function(t){ return porTipoDiaFoco[t]; }), null);
+
+  var porAnalistaDiaTeam = agrupar(regsDiaTeam, 'Analista');
+  var analistasOrdDia = Object.keys(porAnalistaDiaTeam).sort(function(a,b){ return porAnalistaDiaTeam[b]-porAnalistaDiaTeam[a]; });
+  montarBarRanking('chart-dd-analista', analistasOrdDia, analistasOrdDia.map(function(a){ return porAnalistaDiaTeam[a]; }), individual ? STATE.dashAnalista : null);
+  var ddRankingEl = document.getElementById('dd-ranking');
+  ddRankingEl.innerHTML = montarRankingDiaFx(analistasOrdDia, porAnalistaDiaTeam, individual ? STATE.dashAnalista : null, regsDiaTeam);
+  animarRanking2(ddRankingEl);
+
+  // ---- Período (semanal / quinzenal / mensal / livre) ----
+  if (STATE.dashModo !== 'diario'){
+    var pDash = periodoAtualDash();
+    var regsPeriodoTeam = filtrarPorPeriodo(pDash.inicio, pDash.fim);
+    var regsPeriodoFoco = individual ? regsPeriodoTeam.filter(function(r){ return r.Analista === STATE.dashAnalista; }) : regsPeriodoTeam;
+
+    // Histórico encadeado (período atual + os anteriores, mesma duração
+    // em dias) via periodoAnterior — funciona igual para qualquer tipo de
+    // período, inclusive "A definir". Serve tanto pro selo de crescimento
+    // quanto pra sparkline e pro selo de recorde.
+    var histPeriodos = [];
+    var pCursor = pDash;
+    for (var hi = 0; hi < 12; hi++){
+      var regsCursor = filtrarPorPeriodo(pCursor.inicio, pCursor.fim);
+      if (individual) regsCursor = regsCursor.filter(function(r){ return r.Analista === STATE.dashAnalista; });
+      histPeriodos.unshift(regsCursor.reduce(function(s,r){ return s + r.Quantidade; }, 0));
+      pCursor = periodoAnterior(pCursor);
+    }
+    var totalPeriodo = histPeriodos[histPeriodos.length - 1];
+    var totalAnteriorPeriodo = histPeriodos[histPeriodos.length - 2] || 0;
+
+    animarNumero(document.getElementById('dm-total'), totalPeriodo);
+    document.getElementById('dm-total-label').textContent = individual ? ('processos no período — '+STATE.dashAnalista) : 'processos no período';
+    document.getElementById('dm-data').textContent = pDash.label;
+
+    var analistasAtivosPeriodo = uniq(regsPeriodoTeam.map(function(r){ return r.Analista; })).sort();
+    animarNumero(document.getElementById('dm-analistas'), analistasAtivosPeriodo.length, 500);
+    document.getElementById('dm-analistas-nomes').textContent = analistasAtivosPeriodo.length ? analistasAtivosPeriodo.join(', ') : 'nenhum processo neste período';
+
+    // Selo de crescimento vs. período anterior (mesma técnica do
+    // Relatório) + selo de recorde entre os últimos 12 períodos.
+    var badgesMesEl = document.getElementById('dm-badges');
+    if (badgesMesEl){
+      var recordeAntes = Math.max.apply(null, histPeriodos.slice(0, -1).concat([0]));
+      var htmlBadges = montarBadgeCrescimentoDark(totalPeriodo, totalAnteriorPeriodo);
+      if (totalPeriodo > 0 && totalPeriodo >= recordeAntes && histPeriodos.length > 1) htmlBadges += '<span class="record-badge">🏆 Melhor entre os últimos '+histPeriodos.length+' períodos!</span>';
+      badgesMesEl.innerHTML = htmlBadges;
+    }
+    var legendasSpark = { semanal: 'Últimas 6 semanas', quinzenal: 'Últimas 6 quinzenas', mensal: 'Últimos 6 meses', livre: 'Últimos 6 recortes iguais' };
+    var captionEl = document.getElementById('dm-spark-caption');
+    if (captionEl) captionEl.textContent = legendasSpark[STATE.dashModo] || 'Últimos períodos';
+    var sparkMesEl = document.getElementById('dm-sparkline');
+    if (sparkMesEl){ sparkMesEl.innerHTML = svgSparkline(histPeriodos.slice(-6)); animarDesenhoLinha(sparkMesEl); }
+
+    // Evolução diária dentro do período, dia a dia (funciona pra qualquer
+    // duração, inclusive quando o período atravessa mais de um mês).
+    var porDia = {};
+    var cursorDia = parseISO(pDash.inicio);
+    var fimDia = parseISO(pDash.fim);
+    while (cursorDia <= fimDia){ porDia[isoDate(cursorDia)] = 0; cursorDia = addDays(cursorDia, 1); }
+    regsPeriodoFoco.forEach(function(r){ porDia[r.Data] = (porDia[r.Data] || 0) + r.Quantidade; });
+    var diasOrd = Object.keys(porDia).sort();
+    montarChart('chart-dm-linha', 'line', {
+      labels: diasOrd.map(function(d){ var partes = d.split('-'); return partes[2]+'/'+partes[1]; }),
+      datasets: [{ label: 'Processos', data: diasOrd.map(function(d){ return porDia[d]; }), borderColor: '#C98A2E', backgroundColor: 'rgba(201,138,46,.18)', fill: true, tension: .25, pointRadius: 2 }]
+    }, { plugins: { legend: { display: false } } });
+
+    var porTipoMesFoco = agrupar(regsPeriodoFoco, 'TipoProcesso');
+    var tiposOrdMesFoco = Object.keys(porTipoMesFoco).sort(function(a,b){ return porTipoMesFoco[b]-porTipoMesFoco[a]; });
+    document.getElementById('dm-tipo-top').textContent = tiposOrdMesFoco[0] || '—';
+    montarBarRanking('chart-dm-tipo', tiposOrdMesFoco, tiposOrdMesFoco.map(function(t){ return porTipoMesFoco[t]; }), null);
+
+    var porAnalistaMesTeam = agrupar(regsPeriodoTeam, 'Analista');
+    var analistasOrdMes = Object.keys(porAnalistaMesTeam).sort(function(a,b){ return porAnalistaMesTeam[b]-porAnalistaMesTeam[a]; });
+    montarBarRanking('chart-dm-analista', analistasOrdMes, analistasOrdMes.map(function(a){ return porAnalistaMesTeam[a]; }), individual ? STATE.dashAnalista : null);
+    document.getElementById('dm-ranking').innerHTML = analistasOrdMes.length ? analistasOrdMes.map(function(a,i){
+      var destaque = individual && a === STATE.dashAnalista;
+      return '<div class="rank'+(destaque ? ' rank-destaque' : '')+'"><div class="pos">'+(i+1)+'</div><div class="name">'+escHtml(a)+'</div><div class="qty">'+porAnalistaMesTeam[a]+'</div></div>';
+    }).join('') : '<div class="empty">Sem processos neste período.</div>';
+
+    ULTIMO_DASH = {
+      diaTeam: regsDiaTeam, diaFoco: regsDiaFoco, mesTeam: regsPeriodoTeam, mesFoco: regsPeriodoFoco,
+      individual: individual, analista: STATE.dashAnalista,
+      diaLabel: fmtBR(STATE.dashDia), mesLabel: pDash.label
+    };
+  } else {
+    ULTIMO_DASH = {
+      diaTeam: regsDiaTeam, diaFoco: regsDiaFoco, mesTeam: [], mesFoco: [],
+      individual: individual, analista: STATE.dashAnalista,
+      diaLabel: fmtBR(STATE.dashDia), mesLabel: ''
+    };
+  }
+}
+
+function tabelaPares(colNome, colValor, pares){
+  if (!pares.length) return '<p class="empty" style="text-align:left; padding:6px 0;">Sem dados.</p>';
+  var rows = pares.map(function(p){ return '<tr><td>'+escHtml(p[0])+'</td><td class="num">'+p[1]+'</td></tr>'; }).join('');
+  return '<div class="table-wrap"><table><thead><tr><th>'+colNome+'</th><th class="num">'+colValor+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function tabelaRegistrosDetalhe(regs){
+  if (!regs.length) return '<p class="empty" style="text-align:left; padding:6px 0;">Sem registros.</p>';
+  var linhas = regs.slice().sort(function(a,b){ return (b.Data+(b.DataHoraRegistro||'')).localeCompare(a.Data+(a.DataHoraRegistro||'')); });
+  var rows = linhas.map(function(r){ return '<tr><td>'+fmtBR(r.Data)+'</td><td>'+escHtml(r.Analista)+'</td><td>'+escHtml(r.TipoProcesso)+'</td><td class="num">'+r.Quantidade+'</td></tr>'; }).join('');
+  return '<div class="table-wrap"><table><thead><tr><th>Data</th><th>Analista</th><th>Tipo</th><th class="num">Qtd.</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+document.getElementById('dd-card-analistas').addEventListener('click', function(){
+  var pares = uniq(ULTIMO_DASH.diaTeam.map(function(r){ return r.Analista; })).map(function(a){
+    return [a, ULTIMO_DASH.diaTeam.filter(function(r){ return r.Analista === a; }).reduce(function(s,r){ return s+r.Quantidade; },0)];
+  }).sort(function(a,b){ return b[1]-a[1]; });
+  abrirModalDetalhe('Analistas ativos — '+ULTIMO_DASH.diaLabel, tabelaPares('Analista','Qtd.', pares));
+});
+document.getElementById('dd-card-tipo-top').addEventListener('click', function(){
+  var pares = uniq(ULTIMO_DASH.diaFoco.map(function(r){ return r.TipoProcesso; })).map(function(t){
+    return [t, ULTIMO_DASH.diaFoco.filter(function(r){ return r.TipoProcesso === t; }).reduce(function(s,r){ return s+r.Quantidade; },0)];
+  }).sort(function(a,b){ return b[1]-a[1]; });
+  var titulo = 'Processos por tipo — '+ULTIMO_DASH.diaLabel + (ULTIMO_DASH.individual ? ' ('+ULTIMO_DASH.analista+')' : '');
+  abrirModalDetalhe(titulo, tabelaPares('Tipo de processo','Qtd.', pares));
+});
+document.getElementById('dm-card-analistas').addEventListener('click', function(){
+  var pares = uniq(ULTIMO_DASH.mesTeam.map(function(r){ return r.Analista; })).map(function(a){
+    return [a, ULTIMO_DASH.mesTeam.filter(function(r){ return r.Analista === a; }).reduce(function(s,r){ return s+r.Quantidade; },0)];
+  }).sort(function(a,b){ return b[1]-a[1]; });
+  abrirModalDetalhe('Analistas ativos — '+ULTIMO_DASH.mesLabel, tabelaPares('Analista','Qtd.', pares));
+});
+document.getElementById('dm-card-tipo-top').addEventListener('click', function(){
+  var pares = uniq(ULTIMO_DASH.mesFoco.map(function(r){ return r.TipoProcesso; })).map(function(t){
+    return [t, ULTIMO_DASH.mesFoco.filter(function(r){ return r.TipoProcesso === t; }).reduce(function(s,r){ return s+r.Quantidade; },0)];
+  }).sort(function(a,b){ return b[1]-a[1]; });
+  var titulo = 'Processos por tipo — '+ULTIMO_DASH.mesLabel + (ULTIMO_DASH.individual ? ' ('+ULTIMO_DASH.analista+')' : '');
+  abrirModalDetalhe(titulo, tabelaPares('Tipo de processo','Qtd.', pares));
+});
+
+// Clicar num analista no Ranking do dia abre, ali mesmo, um "leque"
+// animado (acordeão) com os processos que ele fez naquele dia por tipo —
+// sem modal, sem sair do lugar. Só um leque fica aberto por vez.
+document.getElementById('dd-ranking').addEventListener('click', function(e){
+  var row = e.target.closest('.rank2');
+  if (!row) return;
+  var detailId = row.getAttribute('data-leque');
+  var detailEl = detailId ? document.getElementById(detailId) : null;
+  if (!detailEl) return;
+  var estavaAberto = row.classList.contains('rank2-aberto');
+
+  document.querySelectorAll('#dd-ranking .rank2.rank2-aberto').forEach(function(r2){
+    r2.classList.remove('rank2-aberto');
+    var d2 = document.getElementById(r2.getAttribute('data-leque'));
+    if (d2){ d2.style.maxHeight = '0px'; }
+  });
+
+  if (!estavaAberto){
+    row.classList.add('rank2-aberto');
+    detailEl.style.maxHeight = detailEl.scrollHeight + 'px';
+  }
+});
+
+
+function agrupar(regs, campo){
+  var out = {};
+  regs.forEach(function(r){ out[r[campo]] = (out[r[campo]]||0) + r.Quantidade; });
+  return out;
+}
+
+// ---------------------------------------------------------------------
+// Dashboard "vivo": contador animado, sequência (streak), recorde e
+// sparkline de tendência.
+// ---------------------------------------------------------------------
+
+// Sobe o número do valor atual mostrado até o novo valor, em vez de
+// simplesmente trocar o texto — dá a sensação de painel de placar.
+// Cancela animações anteriores no mesmo elemento se um novo render
+// chegar no meio do caminho (ex: usuário troca o dia rapidamente).
+function animarNumero(el, alvo, duracaoMs){
+  if (!el) return;
+  duracaoMs = duracaoMs || 700;
+  var atual = parseInt((el.textContent || '0').replace(/\D/g, ''), 10);
+  if (isNaN(atual)) atual = 0;
+  var meuId = (el._animId = (el._animId || 0) + 1);
+  if (atual === alvo){ el.textContent = alvo; return; }
+  var inicio = null;
+  function passo(ts){
+    if (el._animId !== meuId) return; // outro render começou: aborta esta animação
+    if (!inicio) inicio = ts;
+    var prog = Math.min((ts - inicio) / duracaoMs, 1);
+    var ease = 1 - Math.pow(1 - prog, 3); // easeOutCubic
+    el.textContent = Math.round(atual + (alvo - atual) * ease);
+    if (prog < 1) requestAnimationFrame(passo);
+    else el.textContent = alvo;
+  }
+  requestAnimationFrame(passo);
+}
+
+// Totais por dia (YYYY-MM-DD) considerando todo o histórico, opcionalmente
+// filtrado por analista — usado para sequência, recorde e sparkline diária.
+function totaisPorDiaFiltrado(analista){
+  var regs = obterRegistrosEfetivos();
+  if (analista) regs = regs.filter(function(r){ return r.Analista === analista; });
+  return agrupar(regs, 'Data');
+}
+
+// Conta quantos dias consecutivos (terminando em dataFimISO, indo pra trás)
+// tiveram pelo menos 1 processo registrado.
+function calcularSequenciaDias(porDiaMap, dataFimISO){
+  var count = 0;
+  var cursor = dataFimISO;
+  while ((porDiaMap[cursor] || 0) > 0){
+    count++;
+    cursor = isoDate(addDays(parseISO(cursor), -1));
+  }
+  return count;
+}
+
+// Maior valor já registrado num mapa {chave: total} — usado para recorde diário.
+function calcularRecorde(mapaTotais){
+  var max = 0, chave = null;
+  Object.keys(mapaTotais).forEach(function(k){ if (mapaTotais[k] > max){ max = mapaTotais[k]; chave = k; } });
+  return { max: max, chave: chave };
+}
+
+// Monta o HTML dos selos (sequência + recorde) para o painel diário.
+
+function montarBadgesDiarios(totalAtual, porDiaMap, dataAtual){
+  var badges = '';
+  var seq = calcularSequenciaDias(porDiaMap, dataAtual);
+  if (seq >= 2) badges += '<span class="streak-badge">🔥 '+seq+' dias seguidos com registros</span>';
+  var recorde = calcularRecorde(porDiaMap);
+  if (totalAtual > 0 && totalAtual >= recorde.max) badges += '<span class="record-badge">🏆 Recorde do período!</span>';
+  return badges;
+}
+
+// Selo de crescimento pra usar sobre o fundo escuro do painel (seal-stat) —
+// mesma lógica do chipCrescimento() do Relatório, com cores adaptadas pro
+// contraste em cima do gradiente escuro em vez do cartão claro.
+function montarBadgeCrescimentoDark(atual, anterior){
+  var r = calcVariacao(atual, anterior);
+  if (r.tipo === 'novo') return atual > 0 ? '<span class="growth-badge-dark up">✦ novo neste período</span>' : '';
+  if (r.tipo === 'up') return '<span class="growth-badge-dark up">▲ '+r.texto+' vs período anterior</span>';
+  if (r.tipo === 'down') return '<span class="growth-badge-dark down">▼ '+r.texto+' vs período anterior</span>';
+  return '<span class="growth-badge-dark flat">▬ estável vs período anterior</span>';
+}
+
+// Sparkline compacta (sem eixos/labels) mostrando a tendência dos últimos
+// valores — usada para dar movimento e contexto ao painel do dashboard.
+function svgSparkline(valores, cor){
+  cor = cor || '#F4CE8C';
+  if (!valores.length || !valores.some(function(v){ return v > 0; })){
+    return '<div class="chart-empty" style="height:100%; color:rgba(255,255,255,.6); font-size:10.5px;">Sem histórico suficiente.</div>';
+  }
+  var W = 280, H = 38, pad = 4;
+  var max = Math.max.apply(null, valores.concat([1]));
+  var n = valores.length;
+  var stepX = n > 1 ? (W - 2*pad) / (n - 1) : 0;
+  var pts = valores.map(function(v, i){
+    var x = pad + stepX * i;
+    var y = pad + (H - 2*pad) * (1 - (v / max));
+    return [x, y];
+  });
+  var lineD = pts.map(function(p, i){ return (i===0?'M':'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+  var areaD = lineD + ' L' + pts[pts.length-1][0].toFixed(1) + ',' + (H-pad) + ' L' + pts[0][0].toFixed(1) + ',' + (H-pad) + ' Z';
+  var ultimo = pts[pts.length-1];
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="spark-svg">'
+    + '<path class="line-area" d="'+areaD+'" fill="'+cor+'" opacity=".22" stroke="none"/>'
+    + '<path class="line-path" d="'+lineD+'" fill="none" stroke="'+cor+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+    + '<circle cx="'+ultimo[0].toFixed(1)+'" cy="'+ultimo[1].toFixed(1)+'" r="3" fill="'+cor+'"><title>'+valores[valores.length-1]+'</title></circle>'
+    + '</svg>';
+}
+
+
+// ---------------------------------------------------------------------
+// Helpers de escape
+// ---------------------------------------------------------------------
+function escHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function escAttr(s){ return escHtml(s); }
+
+// ---------------------------------------------------------------------
+// Render geral
+// ---------------------------------------------------------------------
+function renderAll(){
+  renderRegistrar();
+  renderAnalistas();
+  renderProcessos();
+  renderUsuarios();
+  renderPeriodoControles();
+  renderRelatorios();
+  renderDashboard();
+  renderBackup();
+}
+
+// ---------------------------------------------------------------------
+// Backup e Restauração
+// ---------------------------------------------------------------------
+var BACKUP_PARA_RESTAURAR = null;
+
+function renderBackup(){
+  var info = document.getElementById('backup-info');
+  if (!info) return;
+  info.innerHTML = 'Situação atual da planilha: <b>' + (DB.analistas||[]).length + '</b> analista(s), ' +
+    '<b>' + (DB.processos||[]).length + '</b> tipo(s) de processo, ' +
+    '<b>' + (DB.registros||[]).length + '</b> registro(s) e ' +
+    '<b>' + (DB.usuarios||[]).length + '</b> usuário(s).';
+}
+
+document.getElementById('btn-baixar-backup').addEventListener('click', function(){
+  if (!SESSAO || SESSAO.nivel !== 'administrador'){ toast('Apenas administradores podem gerar backups.', 'err'); return; }
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Gerando backup...';
+  apiPost('getBackupCompleto', {}).then(function(res){
+    var backup = res.result;
+    var conteudo = JSON.stringify(backup, null, 2);
+    var blob = new Blob([conteudo], { type: 'application/json;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var carimbo = (backup.geradoEm || nowDataHoraLocal()).replace(/[:T]/g,'-');
+    a.href = url; a.download = 'backup-relatorio-processos-' + carimbo + '.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('Backup baixado com sucesso.', 'ok');
+  }).catch(function(){}).finally(function(){
+    btn.disabled = false; btn.textContent = '⬇ Baixar backup agora (.json)';
+  });
+});
+
+function nowDataHoraLocal(){
+  var d = new Date();
+  return isoDate(d) + 'T' + pad(d.getHours()) + pad(d.getMinutes());
+}
+
+document.getElementById('input-restaurar-backup').addEventListener('change', function(e){
+  var file = e.target.files && e.target.files[0];
+  var preview = document.getElementById('restaurar-preview');
+  var btnRestaurar = document.getElementById('btn-restaurar-backup');
+  BACKUP_PARA_RESTAURAR = null;
+  btnRestaurar.style.display = 'none';
+  preview.innerHTML = '';
+  if (!file) return;
+
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    var dados;
+    try { dados = JSON.parse(ev.target.result); }
+    catch (err){ preview.innerHTML = '<span style="color:var(--danger);">Este arquivo não é um JSON válido.</span>'; return; }
+
+    var temAlgumaAba = ['analistas','processos','registros','usuarios'].some(function(k){ return Array.isArray(dados[k]); });
+    if (!temAlgumaAba){
+      preview.innerHTML = '<span style="color:var(--danger);">Este arquivo não parece ser um backup válido deste sistema.</span>';
+      return;
+    }
+
+    BACKUP_PARA_RESTAURAR = dados;
+    preview.innerHTML =
+      '<div style="background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:10px 12px;">' +
+      (dados.geradoEm ? ('Backup gerado em <b>' + fmtBR(dados.geradoEm.slice(0,10)) + '</b> às ' + dados.geradoEm.slice(11,16) + '<br>') : '') +
+      'Contém: <b>' + ((dados.analistas||[]).length) + '</b> analista(s), ' +
+      '<b>' + ((dados.processos||[]).length) + '</b> tipo(s) de processo, ' +
+      '<b>' + ((dados.registros||[]).length) + '</b> registro(s) e ' +
+      '<b>' + ((dados.usuarios||[]).length) + '</b> usuário(s).' +
+      '</div>';
+    btnRestaurar.style.display = '';
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('btn-restaurar-backup').addEventListener('click', function(){
+  if (!SESSAO || SESSAO.nivel !== 'administrador'){ toast('Apenas administradores podem restaurar backups.', 'err'); return; }
+  if (!BACKUP_PARA_RESTAURAR){ toast('Escolha um arquivo de backup primeiro.', 'err'); return; }
+  var confirmacao1 = confirm('Isso vai SUBSTITUIR todos os dados atuais (analistas, processos, registros e usuários) pelos dados do arquivo escolhido. Essa ação não pode ser desfeita.\n\nDeseja continuar?');
+  if (!confirmacao1) return;
+  var digitado = prompt('Para confirmar, digite RESTAURAR (em maiúsculas):');
+  if (digitado !== 'RESTAURAR'){ toast('Restauração cancelada.', ''); return; }
+
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Restaurando...';
+  apiPost('restaurarBackup', { dados: BACKUP_PARA_RESTAURAR, solicitanteNivel: SESSAO.nivel }).then(function(){
+    toast('Backup restaurado com sucesso. Faça login novamente.', 'ok');
+    BACKUP_PARA_RESTAURAR = null;
+    document.getElementById('input-restaurar-backup').value = '';
+    document.getElementById('restaurar-preview').innerHTML = '';
+    limparSessao();
+    setTimeout(function(){ location.reload(); }, 1200);
+  }).catch(function(){}).finally(function(){
+    btn.disabled = false; btn.textContent = '♻️ Restaurar este backup';
+  });
+});
+
+// ---------------------------------------------------------------------
+// Inicialização
+// ---------------------------------------------------------------------
+(function init(){
+  document.getElementById('hoje-label').textContent = fmtBR(isoDate(new Date()));
+
+  // Deslog automático quando a aba é fechada no X (em vez do botão "Sair").
+  // sessionStorage dura enquanto a aba/janela está aberta e sobrevive a um
+  // F5, mas é apagado pelo navegador quando a aba é realmente fechada. Se
+  // existe uma sessão salva (localStorage) mas a marca desta aba não
+  // existe em sessionStorage, é sinal de que a aba anterior foi fechada no
+  // X sem passar por "Sair" — nesse caso a sessão é limpa automaticamente
+  // e a pessoa cai de volta na tela de login.
+  // Observação: por ser marcado por aba, abrir uma segunda aba do sistema
+  // enquanto a primeira ainda está logada também vai limpar a sessão
+  // (mesmo comportamento de "sessão órfã"). Para uso normal, com uma aba
+  // por vez, funciona como esperado.
+  if (SESSAO && !sessionStorage.getItem('sp_aba_ativa')){
+    limparSessao();
+  }
+  sessionStorage.setItem('sp_aba_ativa', '1');
+
+  renderAll();
+  renderPeriodoControles();
+  if (SESSAO){
+    entrarNoApp();
+  } else {
+    document.getElementById('login-screen').classList.remove('hide');
+  }
+})();
+</script>
+</body>
+</html>
