@@ -159,14 +159,16 @@ function addRegistrosLote(itens) {
   var sheet = getSheet(SHEET_REGISTROS);
   var linhas = [];
   var dataHora = nowDataHora();
-  var data = nowData();
+  var hoje = nowData();
   for (var i = 0; i < itens.length; i++) {
     var item = itens[i];
     if (!item.tipoProcesso) throw new Error('Item ' + (i + 1) + ': tipo de processo é obrigatório.');
     if (!item.analista) throw new Error('Item ' + (i + 1) + ': analista é obrigatório.');
     var qtd = parseInt(item.quantidade, 10);
     if (!qtd || qtd <= 0) throw new Error('Item ' + (i + 1) + ': quantidade inválida.');
-    linhas.push([Utilities.getUuid(), data, item.tipoProcesso, qtd, item.analista, dataHora]);
+    var dataItem = item.data && /^\d{4}-\d{2}-\d{2}$/.test(item.data) ? item.data : hoje;
+    if (dataItem > hoje) throw new Error('Item ' + (i + 1) + ': a data não pode ser no futuro.');
+    linhas.push([Utilities.getUuid(), dataItem, item.tipoProcesso, qtd, item.analista, dataHora]);
   }
   var startRow = sheet.getLastRow() + 1;
   sheet.getRange(startRow, 1, linhas.length, 6).setValues(linhas);

@@ -51,6 +51,22 @@
       repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 18px);
     pointer-events:none;
   }
+  header.top.has-wallpaper{background-size:contain; background-repeat:no-repeat; background-position:center;}
+  header.top.has-wallpaper::after{
+    background:rgba(15,25,35,.45);
+  }
+  .brand-mark .seal.has-logo{
+    border-style:solid; overflow:hidden; background:#fff;
+  }
+  .brand-mark .seal img{width:100%; height:100%; object-fit:cover; display:block;}
+  .cfg-asset-row{display:flex; align-items:center; gap:10px; margin:6px 0 14px;}
+  .cfg-asset-preview{
+    width:44px; height:44px; border-radius:10px; background:var(--surface-2);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    overflow:hidden; flex-shrink:0; font-size:11px; color:var(--ink-soft); text-align:center;
+  }
+  .cfg-asset-preview.round{border-radius:50%;}
+  .cfg-asset-preview img{width:100%; height:100%; object-fit:cover;}
   .top-row{display:flex; align-items:center; justify-content:space-between; position:relative; z-index:1;}
   .brand-mark{display:flex; align-items:center; gap:10px;}
   .brand-mark .seal{
@@ -663,7 +679,7 @@
 <header class="top">
   <div class="top-row">
     <div class="brand-mark">
-      <div class="seal">R</div>
+      <div class="seal" id="brand-seal">R</div>
       <div>
         <div class="top-title">Relatório de Processos</div>
         <div class="top-sub">Distribuição de processos por analista</div>
@@ -696,6 +712,8 @@
     <div class="card">
       <h2>Novo registro <span class="stamp-tag" id="hoje-label"></span></h2>
       <p style="font-size:12px; color:var(--ink-soft); margin:-6px 0 8px;">Escolha o analista, o tipo e a quantidade — aperte <b>Enter</b> a cada passo. Fica tudo guardado no aparelho e só vai pro Google Sheets quando você mandar.</p>
+      <label>Data do registro</label>
+      <input type="date" id="reg-data">
       <label>Analista</label>
       <select id="reg-analista"></select>
       <label>Tipo de processo</label>
@@ -775,6 +793,18 @@
         <div class="stat clickable" id="rs-card-tipos"><div class="v mono" id="rs-tipos">0</div><div class="l">Tipos envolvidos ↗</div></div>
       </div>
       <div class="insight-box" id="rs-insight"></div>
+    </div>
+
+    <div class="card" id="card-diario-periodo">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h2>Produção por dia (analista × dia)</h2>
+      </div>
+      <p style="font-size:12px; color:var(--ink-soft); margin:-6px 0 8px;">Quanto cada analista processou em cada dia do período — o jeito mais rápido de fechar a semana e ver a evolução dia a dia.</p>
+      <div class="table-wrap"><table id="tbl-diario"></table></div>
+      <div class="toolbar">
+        <button class="btn ghost small" id="btn-csv-diario">⬇ Baixar CSV — por dia</button>
+        <button class="btn ghost small" id="btn-print-diario">🖨 Imprimir / Exportar PDF</button>
+      </div>
     </div>
 
     <div class="card">
@@ -1005,6 +1035,22 @@
     <label>URL do App da Web</label>
     <input type="text" id="cfg-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
     <button class="btn" id="btn-save-config">Salvar e conectar</button>
+
+    <p class="hint" style="margin-top:18px;">Personalize a aparência do cabeçalho. As imagens ficam salvas só neste aparelho/navegador.</p>
+
+    <label>Logo (aparece no lugar do selo redondo)</label>
+    <div class="cfg-asset-row">
+      <div class="cfg-asset-preview round" id="cfg-logo-preview">R</div>
+      <input type="file" id="cfg-logo-file" accept="image/*" style="flex:1;">
+    </div>
+    <button class="btn" id="btn-remover-logo" style="background:#EEE; color:#333; border-color:#DDD; margin-bottom:16px;">Remover logo</button>
+
+    <label>Papel de parede do cabeçalho</label>
+    <div class="cfg-asset-row">
+      <div class="cfg-asset-preview" id="cfg-wallpaper-preview">—</div>
+      <input type="file" id="cfg-wallpaper-file" accept="image/*" style="flex:1;">
+    </div>
+    <button class="btn" id="btn-remover-wallpaper" style="background:#EEE; color:#333; border-color:#DDD;">Remover papel de parede</button>
   </div>
 </div>
 
@@ -1065,6 +1111,97 @@ var WEBAPP_URL_PADRAO = 'https://script.google.com/macros/s/AKfycbwHep2YzuwOQvsA
 function getWebAppUrl(){ return localStorage.getItem('sp_webapp_url') || WEBAPP_URL_PADRAO; }
 function setWebAppUrl(u){ localStorage.setItem('sp_webapp_url', u); }
 
+function getLogoUrl(){ return localStorage.getItem('sp_logo_url') || ''; }
+function setLogoUrl(u){ if (u) localStorage.setItem('sp_logo_url', u); else localStorage.removeItem('sp_logo_url'); }
+function getWallpaperUrl(){ return localStorage.getItem('sp_wallpaper_url') || ''; }
+function setWallpaperUrl(u){ if (u) localStorage.setItem('sp_wallpaper_url', u); else localStorage.removeItem('sp_wallpaper_url'); }
+
+function redimensionarImagem(file, maxDim, callback){
+  var leitor = new FileReader();
+  leitor.onload = function(e){
+    var img = new Image();
+    img.onload = function(){
+      var escala = Math.min(1, maxDim / Math.max(img.width, img.height));
+      var w = Math.max(1, Math.round(img.width * escala));
+      var h = Math.max(1, Math.round(img.height * escala));
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = function(){ toast('Não foi possível ler essa imagem.', 'err'); };
+    img.src = e.target.result;
+  };
+  leitor.onerror = function(){ toast('Não foi possível ler esse arquivo.', 'err'); };
+  leitor.readAsDataURL(file);
+}
+
+function aplicarMarca(){
+  var seal = document.getElementById('brand-seal');
+  var logo = getLogoUrl();
+  if (logo){
+    seal.classList.add('has-logo');
+    seal.innerHTML = '<img src="'+logo+'" alt="Logo">';
+  } else {
+    seal.classList.remove('has-logo');
+    seal.innerHTML = 'R';
+  }
+  var header = document.querySelector('header.top');
+  var wallpaper = getWallpaperUrl();
+  if (wallpaper){
+    header.classList.add('has-wallpaper');
+    header.style.backgroundImage = 'url('+wallpaper+')';
+  } else {
+    header.classList.remove('has-wallpaper');
+    header.style.backgroundImage = '';
+  }
+}
+
+function atualizarPreviewsConfig(){
+  var logoPrev = document.getElementById('cfg-logo-preview');
+  var logo = getLogoUrl();
+  logoPrev.innerHTML = logo ? '<img src="'+logo+'" alt="Logo atual">' : 'R';
+  var wpPrev = document.getElementById('cfg-wallpaper-preview');
+  var wallpaper = getWallpaperUrl();
+  wpPrev.innerHTML = wallpaper ? '<img src="'+wallpaper+'" alt="Papel de parede atual">' : '—';
+}
+
+document.getElementById('cfg-logo-file').addEventListener('change', function(e){
+  var file = e.target.files && e.target.files[0];
+  if (!file) return;
+  redimensionarImagem(file, 240, function(dataUrl){
+    setLogoUrl(dataUrl);
+    aplicarMarca();
+    atualizarPreviewsConfig();
+    toast('Logo atualizada.', 'ok');
+  });
+  e.target.value = '';
+});
+document.getElementById('btn-remover-logo').addEventListener('click', function(){
+  setLogoUrl('');
+  aplicarMarca();
+  atualizarPreviewsConfig();
+  toast('Logo removida.', 'ok');
+});
+document.getElementById('cfg-wallpaper-file').addEventListener('change', function(e){
+  var file = e.target.files && e.target.files[0];
+  if (!file) return;
+  redimensionarImagem(file, 1200, function(dataUrl){
+    setWallpaperUrl(dataUrl);
+    aplicarMarca();
+    atualizarPreviewsConfig();
+    toast('Papel de parede atualizado.', 'ok');
+  });
+  e.target.value = '';
+});
+document.getElementById('btn-remover-wallpaper').addEventListener('click', function(){
+  setWallpaperUrl('');
+  aplicarMarca();
+  atualizarPreviewsConfig();
+  toast('Papel de parede removido.', 'ok');
+});
+aplicarMarca();
+
 // ---------------------------------------------------------------------
 // Utilitários de data
 // ---------------------------------------------------------------------
@@ -1073,6 +1210,30 @@ function isoDate(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.ge
 function parseISO(s){ var p = s.split('-'); return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10)); }
 function fmtBR(iso){ var p = iso.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
 function addDays(d, n){ var r = new Date(d); r.setDate(r.getDate()+n); return r; }
+
+// Lista todas as datas (ISO) entre início e fim (inclusive) — usada pela
+// tabela "Produção por dia", pra abrir uma coluna por dia do período.
+function listaDiasPeriodo(inicio, fim){
+  var dias = [];
+  var d = new Date(inicio + 'T00:00:00');
+  var f = new Date(fim + 'T00:00:00');
+  while (isoDate(d) <= fim){
+    dias.push(isoDate(d));
+    d.setDate(d.getDate() + 1);
+    if (dias.length > 366) break; // trava de segurança
+  }
+  return dias;
+}
+
+var DIAS_SEMANA_ABREV = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function diaSemanaAbrev(iso){
+  var d = new Date(iso + 'T00:00:00');
+  return DIAS_SEMANA_ABREV[d.getDay()];
+}
+function rotuloDiaCurto(iso){
+  var p = iso.split('-');
+  return diaSemanaAbrev(iso) + ' ' + p[2] + '/' + p[1];
+}
 function addMonths(d, n){ var r = new Date(d); r.setMonth(r.getMonth()+n); return r; }
 function startOfWeek(d){ var r = new Date(d); var dow = r.getDay(); var diff = (dow === 0 ? -6 : 1 - dow); r.setDate(r.getDate()+diff); return r; }
 function startOfMonth(d){ return new Date(d.getFullYear(), d.getMonth(), 1); }
@@ -1298,6 +1459,7 @@ function tocarAberturaDashboard(){
 document.getElementById('btn-config').addEventListener('click', function(){
   if (SESSAO && SESSAO.nivel !== 'administrador'){ toast('Apenas administradores podem configurar o sistema.', 'err'); return; }
   document.getElementById('cfg-url').value = getWebAppUrl();
+  atualizarPreviewsConfig();
   document.getElementById('modal-config-bg').classList.add('show');
 });
 document.getElementById('close-config').addEventListener('click', function(){
@@ -1517,6 +1679,9 @@ function focarProximo(id){
   if (el.tagName === 'INPUT') el.select();
 }
 
+document.getElementById('reg-data').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); focarProximo('reg-analista'); }
+});
 document.getElementById('reg-analista').addEventListener('change', function(){ focarProximo('reg-processo'); });
 document.getElementById('reg-analista').addEventListener('keydown', function(e){
   if (e.key === 'Enter'){ e.preventDefault(); focarProximo('reg-processo'); }
@@ -1531,15 +1696,20 @@ document.getElementById('reg-quantidade').addEventListener('keydown', function(e
 document.getElementById('btn-registrar').addEventListener('click', function(){ adicionarPendente(); });
 
 function adicionarPendente(){
+  var dataEl = document.getElementById('reg-data');
+  var dataReg = dataEl.value;
   var analista = document.getElementById('reg-analista').value;
   var processo = document.getElementById('reg-processo').value;
   var qtdEl = document.getElementById('reg-quantidade');
   var qtd = qtdEl.value;
+  var hojeIso = isoDate(new Date());
+  if (!dataReg){ toast('Informe a data do registro.', 'err'); dataEl.focus(); return; }
+  if (dataReg > hojeIso){ toast('A data não pode ser no futuro.', 'err'); dataEl.focus(); return; }
   if (!analista || !processo){ toast('Cadastre analistas e tipos de processo antes de registrar.', 'err'); return; }
   if (!qtd || parseInt(qtd,10) <= 0){ toast('Informe uma quantidade válida.', 'err'); qtdEl.focus(); return; }
   PENDENTES.push({
     tempId: 'p'+Date.now()+Math.random().toString(36).slice(2,7),
-    analista: analista, tipo: processo, quantidade: parseInt(qtd,10), hora: nowHoraLocal()
+    analista: analista, tipo: processo, quantidade: parseInt(qtd,10), hora: nowHoraLocal(), data: dataReg
   });
   salvarPendentesLocal();
   qtdEl.value = '';
@@ -1562,9 +1732,12 @@ function renderPendentes(){
     wrap.innerHTML = '<div class="empty"><span class="ic">📭</span>Nenhum lançamento pendente. O que você adicionar aqui fica só neste aparelho até enviar.</div>';
     return;
   }
+  var hojeIsoPend = isoDate(new Date());
   wrap.innerHTML = PENDENTES.map(function(p){
+    var dataP = p.data || hojeIsoPend;
+    var dataLabel = dataP === hojeIsoPend ? ('hoje ' + p.hora) : (fmtBR(dataP) + ' · ' + p.hora);
     return '<div class="list-item">' +
-      '<div><div class="name">'+escHtml(p.analista)+'</div><div class="meta">'+escHtml(p.tipo)+' · '+p.hora+' · ainda não enviado</div></div>' +
+      '<div><div class="name">'+escHtml(p.analista)+'</div><div class="meta">'+escHtml(p.tipo)+' · '+dataLabel+' · ainda não enviado</div></div>' +
       '<div style="display:flex; align-items:center; gap:8px;"><span class="badge">'+p.quantidade+'</span>' +
       '<button class="btn danger" data-del-pendente="'+p.tempId+'">✕</button></div>' +
     '</div>';
@@ -1580,7 +1753,7 @@ function renderPendentes(){
 
 document.getElementById('btn-enviar-pendentes').addEventListener('click', function(){
   if (!PENDENTES.length){ toast('Não há pendentes para enviar.', 'err'); return; }
-  var itens = PENDENTES.map(function(p){ return { tipoProcesso: p.tipo, quantidade: p.quantidade, analista: p.analista }; });
+  var itens = PENDENTES.map(function(p){ return { tipoProcesso: p.tipo, quantidade: p.quantidade, analista: p.analista, data: p.data }; });
   apiPost('addRegistrosLote', { itens: itens }).then(function(res){
     toast((res.result || itens.length) + ' processo(s) enviado(s) para o Google Sheets.', 'ok');
     PENDENTES = [];
@@ -1604,8 +1777,12 @@ function renderRegistrar(){
 
   renderPendentes();
 
-  document.getElementById('hoje-label').textContent = fmtBR(isoDate(new Date()));
   var hoje = isoDate(new Date());
+  var dataEl = document.getElementById('reg-data');
+  dataEl.max = hoje;
+  if (!dataEl.value) dataEl.value = hoje;
+
+  document.getElementById('hoje-label').textContent = fmtBR(hoje);
   var regsHoje = DB.registros.filter(function(r){ return r.Data === hoje; }).sort(function(a,b){ return (b.DataHoraRegistro||'').localeCompare(a.DataHoraRegistro||''); });
   var wrap = document.getElementById('hoje-lista');
   if (!regsHoje.length){
@@ -1824,6 +2001,7 @@ function renderRelatorios(){
   ULTIMO_PERIODO = { regs: regs, label: p.label };
 
   renderTabelaGeral(regs, analistasEnvolvidos, tiposEnvolvidos);
+  renderTabelaDiaria(regs, p);
   renderTabelaResumida(regs);
   renderIndividual(regs);
 }
@@ -1917,6 +2095,97 @@ function renderTabelaResumida(regs){
 }
 
 function uniq(arr){ return arr.filter(function(v,i){ return arr.indexOf(v) === i; }); }
+
+// Monta a matriz analista × dia (quantidade) para o período informado —
+// compartilhada entre a tela, o CSV e a impressão, pra garantir que os
+// três mostrem exatamente os mesmos números.
+function montarMatrizDiaria(regs, dias, analistas){
+  var matriz = {};
+  analistas.forEach(function(a){ matriz[a] = {}; dias.forEach(function(d){ matriz[a][d] = 0; }); });
+  regs.forEach(function(r){
+    if (matriz[r.Analista] && (r.Data in matriz[r.Analista])) matriz[r.Analista][r.Data] += r.Quantidade;
+  });
+  return matriz;
+}
+
+function construirHtmlTabelaDiaria(regs, p){
+  if (!regs.length) return '<p>Nenhum processo registrado neste período.</p>';
+  var dias = listaDiasPeriodo(p.inicio, p.fim);
+  var analistas = uniq(regs.map(function(r){ return r.Analista; })).sort(function(a,b){ return a.localeCompare(b); });
+  if (!analistas.length) return '<p>Nenhum processo registrado neste período.</p>';
+  var matriz = montarMatrizDiaria(regs, dias, analistas);
+
+  var totalPorDia = {}; dias.forEach(function(d){ totalPorDia[d] = 0; });
+  var html = '<table><thead><tr><th>Analista</th>';
+  dias.forEach(function(d){ html += '<th class="num">'+rotuloDiaCurto(d)+'</th>'; });
+  html += '<th class="num">Total</th></tr></thead><tbody>';
+
+  var totalGeral = 0;
+  analistas.forEach(function(a){
+    var totalLinha = 0;
+    html += '<tr><td>'+escHtml(a)+'</td>';
+    dias.forEach(function(d){
+      var v = matriz[a][d];
+      totalPorDia[d] += v;
+      totalLinha += v;
+      html += '<td class="num">'+(v || '—')+'</td>';
+    });
+    totalGeral += totalLinha;
+    html += '<td class="num"><b>'+totalLinha+'</b></td></tr>';
+  });
+
+  html += '<tr class="tot"><td><b>Total</b></td>';
+  dias.forEach(function(d){ html += '<td class="num"><b>'+totalPorDia[d]+'</b></td>'; });
+  html += '<td class="num"><b>'+totalGeral+'</b></td></tr></tbody></table>';
+  return html;
+}
+
+function renderTabelaDiaria(regs, p){
+  var tabela = document.getElementById('tbl-diario');
+  if (!tabela) return;
+  var cartao = document.getElementById('card-diario-periodo');
+  // Num período de 1 dia só (Diário), essa tabela vira uma coluna só —
+  // não agrega nada de novo, então ela some e volta quando o período
+  // passar a cobrir mais de 1 dia (Semanal, Quinzenal, Mensal, A definir).
+  if (p.inicio === p.fim){
+    if (cartao) cartao.style.display = 'none';
+    return;
+  }
+  if (cartao) cartao.style.display = '';
+
+  if (!regs.length){
+    tabela.innerHTML = '<tbody><tr><td class="empty" style="border:none;"><span class="ic">📄</span>Nenhum processo registrado neste período.</td></tr></tbody>';
+    return;
+  }
+  var dias = listaDiasPeriodo(p.inicio, p.fim);
+  var analistas = uniq(regs.map(function(r){ return r.Analista; })).sort(function(a,b){ return a.localeCompare(b); });
+  var matriz = montarMatrizDiaria(regs, dias, analistas);
+
+  var totalPorDia = {}; dias.forEach(function(d){ totalPorDia[d] = 0; });
+  var html = '<thead><tr><th>Analista</th>';
+  dias.forEach(function(d){ html += '<th class="num">'+rotuloDiaCurto(d)+'</th>'; });
+  html += '<th class="num">Total</th></tr></thead><tbody>';
+
+  var totalGeral = 0;
+  analistas.forEach(function(a){
+    var totalLinha = 0;
+    html += '<tr><td>'+escHtml(a)+'</td>';
+    dias.forEach(function(d){
+      var v = matriz[a][d];
+      totalPorDia[d] += v;
+      totalLinha += v;
+      html += '<td class="num">'+(v || '—')+'</td>';
+    });
+    totalGeral += totalLinha;
+    html += '<td class="num"><b>'+totalLinha+'</b></td></tr>';
+  });
+
+  html += '<tr class="total-row"><td>Total</td>';
+  dias.forEach(function(d){ html += '<td class="num">'+totalPorDia[d]+'</td>'; });
+  html += '<td class="num">'+totalGeral+'</td></tr>';
+  html += '</tbody>';
+  tabela.innerHTML = html;
+}
 
 function renderTabelaGeral(regs, analistas, tipos){
   var tabela = document.getElementById('tbl-geral');
@@ -2137,6 +2406,21 @@ document.getElementById('btn-csv-geral').addEventListener('click', function(){
     linha.push(total); linhas.push(linha);
   });
   baixarCsv('relatorio-geral-'+p.inicio+'_a_'+p.fim+'.csv', linhas);
+});
+
+document.getElementById('btn-csv-diario').addEventListener('click', function(){
+  var p = periodoAtual();
+  var regs = filtrarPorPeriodo(p.inicio, p.fim);
+  var dias = listaDiasPeriodo(p.inicio, p.fim);
+  var analistas = uniq(regs.map(function(r){ return r.Analista; })).sort();
+  var matriz = montarMatrizDiaria(regs, dias, analistas);
+  var linhas = [['Analista'].concat(dias.map(fmtBR), ['Total'])];
+  analistas.forEach(function(a){
+    var total = 0; var linha = [a];
+    dias.forEach(function(d){ total += matriz[a][d]; linha.push(matriz[a][d]); });
+    linha.push(total); linhas.push(linha);
+  });
+  baixarCsv('relatorio-por-dia-'+p.inicio+'_a_'+p.fim+'.csv', linhas);
 });
 
 function baixarCsvIndividual(nome, regsPeriodo){
@@ -2391,6 +2675,18 @@ document.getElementById('btn-print-geral').addEventListener('click', function(){
   imprimirRelatorio('geral', null, regs);
 });
 
+function imprimirRelatorioDiario(){
+  var p = periodoAtual();
+  var regs = filtrarPorPeriodo(p.inicio, p.fim);
+  var area = document.getElementById('print-area');
+  var html = construirCapaImpressao('Produção por dia — analista × dia', p.label);
+  html += '<div class="print-section"><h2>Produção por dia<span class="tot-chip">'+regs.reduce(function(s,r){return s+r.Quantidade;},0)+' no total</span></h2>'+construirHtmlTabelaDiaria(regs, p)+'</div>';
+  html += rodapeImpressao();
+  area.innerHTML = html;
+  window.print();
+}
+document.getElementById('btn-print-diario').addEventListener('click', imprimirRelatorioDiario);
+
 // Relatório executivo completo: capa + resumo + destaques + rankings
 // visuais + tabela geral + detalhamento por analista, tudo em um único
 // documento pronto para apresentar ou exportar em PDF.
@@ -2448,6 +2744,13 @@ function imprimirRelatorioExecutivo(){
       '<h2>Relatório geral (analista × tipo)<span class="tot-chip">'+regs.reduce(function(s,r){return s+r.Quantidade;},0)+' no total</span></h2>' +
       construirHtmlTabelaGeral(regs) +
     '</div>';
+
+    if (p.inicio !== p.fim){
+      html += '<div class="print-section">' +
+        '<h2>Produção por dia (analista × dia)</h2>' +
+        construirHtmlTabelaDiaria(regs, p) +
+      '</div>';
+    }
 
     html += '<div class="print-section">' +
       '<h2>Análise por tipo de processo</h2>' +
